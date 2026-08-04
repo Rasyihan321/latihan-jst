@@ -206,13 +206,13 @@ function renderStep(){
     r.fields.forEach(function(f){
       h+='<div class="frow"><label>'+f.label+'</label>';
       if(f.kind==="choice"){
-        h+='<select id="in_'+f.id+'" class="'+cls(f)+'"><option value="">-- pilih --</option>';
+        h+='<select id="in_'+f.id+'" class="'+cls(f)+'" onchange="fieldEdited(\''+f.id+'\')"><option value="">-- pilih --</option>';
         f.choices.forEach(c=>{h+='<option value="'+c.v+'"'+(f.val===c.v?" selected":"")+'>'+c.label+'</option>';});
         h+='</select>';
       }else{
-        h+='<input type="text" inputmode="decimal" id="in_'+f.id+'" class="'+cls(f)+'" value="'+(f.val!=null?f.val:"")+'" autocomplete="off">';
+        h+='<input type="text" inputmode="decimal" id="in_'+f.id+'" class="'+cls(f)+'" value="'+(f.val!=null?f.val:"")+'" autocomplete="off" oninput="fieldEdited(\''+f.id+'\')">';
       }
-      h+='<span class="st">'+icon(f)+'</span>';
+      h+='<span class="st" id="st_'+f.id+'">'+icon(f)+'</span>';
       h+='<button class="btn small ghost" onclick="toggleHint(\''+f.id+'\')">Petunjuk</button>';
       h+='<button class="btn small ghost" onclick="giveUp(\''+f.id+'\')">Menyerah</button>';
       if(f.showHint)h+='<div class="fb hint"><b>Petunjuk:</b> '+f.hint+'</div>';
@@ -244,6 +244,16 @@ function icon(f){return f.status==="ok"?"&#9989;":f.status==="wrong"?"&#10060;":
 
 function keepVals(){const st=cur.steps[cur.idx];fieldsOfStep(st).forEach(f=>{
   const el=$("#in_"+f.id);if(el)f.val=el.value;});}
+function fieldEdited(id){
+  const f=findField(id);if(!f)return;
+  const el=$("#in_"+id);if(el)f.val=el.value;
+  if(f.status!=="idle"){
+    f.status="idle";f.msg=null;
+    if(el)el.classList.remove("ok","bad","helped");
+    const ic=$("#st_"+id);if(ic)ic.innerHTML="";
+    const nx=$("#btnNext");if(nx)nx.disabled=true;
+  }
+}
 function toggleHint(id){keepVals();const f=findField(id);f.showHint=!f.showHint;renderStep();}
 function findField(id){let r=null;cur.steps[cur.idx].rows.forEach(rw=>rw.fields.forEach(f=>{
   if(f.id===id)r=f;}));return r;}
@@ -261,16 +271,19 @@ function bumpTopic(f,k){if(!f.topic)return;if(!cur.topics[f.topic])cur.topics[f.
 function checkStep(){
   keepVals();
   fieldsOfStep(cur.steps[cur.idx]).forEach(function(f){
-    if(f.status==="ok"||f.status==="helped")return;
+    const wasHelped=(f.status==="helped");
     if(f.kind==="choice"){
       if(!f.val){f.status="wrong";f.msg="Belum dipilih.";f.msgCls="diag";return;}
-      if(f.val===f.expected){setOk(f);}else{setWrong(f,f.diag?f.diag(f.val):null);}
+      if(f.val===f.expected){
+        if(wasHelped){f.status="helped";f.msg=null;}else setOk(f);
+      }else{setWrong(f,f.diag?f.diag(f.val):null);}
       return;
     }
     const v=parseNum(f.val);
     if(!isFinite(v)){f.status="wrong";f.msg="Belum diisi / bukan angka. Gunakan titik atau koma untuk desimal, mis. <span class=mono>-0,0066</span>.";f.msgCls="diag";return;}
-    if(near(v,f.expected,f.tol)){setOk(f);}
-    else{setWrong(f,f.diag?f.diag(v):null);}
+    if(near(v,f.expected,f.tol)){
+      if(wasHelped){f.status="helped";f.msg=null;}else setOk(f);
+    }else{setWrong(f,f.diag?f.diag(v):null);}
   });
   renderStep();
 }
