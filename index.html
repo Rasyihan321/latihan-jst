@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan JST - Hebb, Perceptron, Backpropagation</title>
+<style>
+:root{
+  --navy:#1b2a4a; --navy2:#273c69; --ink:#252525; --grey:#606670;
+  --soft:#f1f4f9; --border:#c8d1dd; --sky:#b9ccea;
+  --teal:#0e7c7b; --orange:#c05a0e; --orange-l:#fbe9d9;
+  --green:#3e7d2c; --green-l:#e4f1de; --purple:#6a359c; --purple-l:#ece4f5;
+  --blue:#2e74b5; --blue-l:#deeaf6; --red:#b8352f; --red-l:#f7dedc;
+  --yell:#fff3cd; --yell-d:#8a6200;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Calibri,Arial,sans-serif;color:var(--ink);
+  background:#eef1f6;}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;
+  align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+header h1{font-size:17px;margin:0;font-weight:700}
+header .sub{font-size:11px;color:var(--sky)}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:var(--navy2);border:1px solid #3d5588;color:#fff;
+  padding:7px 14px;border-radius:20px;cursor:pointer;font-size:13px}
+nav button:hover{background:#33497d}
+nav button.act{background:#fff;color:var(--navy);font-weight:700}
+main{max-width:1020px;margin:22px auto 60px;padding:0 16px}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;
+  padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(20,40,80,.06)}
+.card h2{margin:0 0 6px;font-size:20px;color:var(--navy)}
+.card h3{margin:0 0 6px;font-size:16px;color:var(--navy)}
+.muted{color:var(--grey);font-size:13px}
+.mono{font-family:Consolas,monospace}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11.5px;
+  font-weight:700;color:#fff}
+.tag-h{background:var(--orange)} .tag-p{background:var(--green)}
+.tag-b{background:var(--purple)} .tag-i{background:var(--teal)}
+.grid3{display:grid;grid-template-columns:repeat(3,34px);gap:3px;margin:6px 0}
+.grid3 div{width:34px;height:34px;display:flex;align-items:center;
+  justify-content:center;font-family:Consolas;font-weight:700;font-size:13px;
+  border-radius:4px}
+.px-on{background:var(--navy);color:#fff}
+.px-off{background:#e8ecf3;color:#8a93a3}
+.modulecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.mcard{border:2px solid;border-radius:12px;padding:16px;background:#fff;cursor:pointer;
+  transition:transform .1s}
+.mcard:hover{transform:translateY(-3px)}
+.mcard h3{margin-top:0}
+.btn{border:0;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;
+  cursor:pointer;color:#fff;background:var(--navy)}
+.btn:hover{filter:brightness(1.15)}
+.btn.sec{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.warn{background:var(--orange)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{padding:5px 10px;font-size:12px;font-weight:600;border-radius:6px}
+.btn.ghost{background:#fff;border:1px solid var(--border);color:var(--grey)}
+.btn.ghost:hover{border-color:var(--orange);color:var(--orange);filter:none}
+.progress{height:8px;background:#dde3ee;border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));
+  transition:width .3s}
+.given{background:var(--soft);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;font-size:13.5px;margin:10px 0 6px}
+.given .mono{font-weight:700;color:var(--navy)}
+.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 4px;
+  border-bottom:1px dashed #e3e8f0}
+.frow label{font-family:Consolas,monospace;font-size:14px;min-width:150px;font-weight:700}
+.frow input[type=text]{width:110px;padding:7px 9px;border:1.5px solid var(--border);
+  border-radius:7px;font-family:Consolas;font-size:14px;text-align:center}
+.frow select{padding:7px;border:1.5px solid var(--border);border-radius:7px;font-size:13px}
+.frow input.ok,.frow select.ok{border-color:var(--green);background:var(--green-l)}
+.frow input.bad,.frow select.bad{border-color:var(--red);background:var(--red-l)}
+.frow input.helped,.frow select.helped{border-color:var(--yell-d);background:var(--yell)}
+.st{font-size:16px;width:22px;text-align:center}
+.fb{width:100%;font-size:12.5px;border-radius:7px;padding:8px 12px;margin:2px 0 4px}
+.fb.hint{background:var(--blue-l);border:1px solid var(--blue);color:#153e63}
+.fb.sol{background:var(--yell);border:1px solid #e3b73a;color:#5c4a00}
+.fb.diag{background:var(--red-l);border:1px solid var(--red);color:#6d1f1b}
+.fb.okmsg{background:var(--green-l);border:1px solid var(--green);color:#274d1a}
+.stepbtns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.scorebar{margin-left:auto;font-size:12.5px;color:var(--grey)}
+table.rk{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+table.rk th{background:var(--navy);color:#fff;padding:6px 8px;font-size:12px}
+table.rk td{border:1px solid var(--border);padding:5px 8px;text-align:center;
+  font-family:Consolas}
+.tips{background:var(--yell);border-radius:8px;padding:10px 14px;font-size:13px;margin-top:10px}
+footer{max-width:1020px;margin:0 auto 30px;padding:0 16px;font-size:11.5px;color:var(--grey)}
+#selftest{font-weight:700}
+.formula{background:var(--blue-l);border:1px solid var(--blue);border-radius:8px;
+  padding:8px 14px;font-family:Consolas;font-weight:700;color:var(--navy);
+  display:inline-block;margin:4px 6px 4px 0;font-size:13.5px}
+.kv{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}
+details.soalbox{background:#fdfefe;border:1.5px dashed var(--navy);border-radius:10px;
+  padding:10px 14px;margin:0 0 14px}
+details.soalbox summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:13px}
+details.soalbox[open] summary{margin-bottom:8px}
+@media (max-width:640px){
+  header{padding:10px 10px;gap:8px}
+  header h1{font-size:14px}
+  header .sub{display:none}
+  nav{margin-left:0;width:100%}
+  nav button{flex:1;padding:6px 4px;font-size:12px;border-radius:14px}
+  main{margin:10px auto 40px;padding:0 8px}
+  .card{padding:12px 12px;border-radius:10px}
+  .card h2{font-size:16.5px}
+  .card h3{font-size:14.5px}
+  .frow{gap:5px;padding:8px 2px}
+  .frow label{min-width:0;flex-basis:100%;font-size:13px}
+  .frow input[type=text]{font-size:16px;width:100px;flex:0 1 110px}
+  .frow select{font-size:14px;max-width:100%}
+  .frow .st{width:16px;font-size:14px}
+  .btn{padding:9px 12px;font-size:13px}
+  .btn.small{padding:6px 7px;font-size:11px}
+  .stepbtns{gap:8px}
+  .scorebar{margin-left:0;width:100%;order:9}
+  table.rk{display:block;overflow-x:auto;white-space:nowrap}
+  .given{font-size:12px;line-height:1.45}
+  .grid3{grid-template-columns:repeat(3,30px)}
+  .grid3 div{width:30px;height:30px;font-size:12px}
+  .kv{gap:10px 14px}
+  .formula{font-size:11.5px;padding:6px 9px}
+  .fb{font-size:12px;padding:7px 9px}
+  .mcard{padding:12px}
+  .tips{font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Latihan JST &mdash; Kerjakan, Periksa, Pahami</h1>
+    <div class="sub">Hebb &middot; Perceptron &middot; Backpropagation &mdash; pendamping PPT materi kuliah</div>
+  </div>
+  <nav>
+    <button id="nav-home" onclick="goHome()">Beranda</button>
+    <button id="nav-hebb" onclick="landing('hebb')">Hebb</button>
+    <button id="nav-ptron" onclick="landing('ptron')">Perceptron</button>
+    <button id="nav-bp" onclick="landing('bp')">Backprop</button>
+  </nav>
+</header>
+<main id="app"></main>
+<footer>Semua soal diperiksa otomatis di perangkatmu (tanpa internet). &nbsp;<span id="selftest"></span></footer>
+<script>
+"use strict";
+/* ================= util ================= */
+const $=s=>document.querySelector(s);
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function parseNum(s){if(s==null)return NaN;s=String(s).trim().replace(",",".");
+  if(s===""||s==="-")return NaN;return Number(s);}
+function near(a,b,tol){return isFinite(a)&&Math.abs(a-b)<=(tol||1e-9)+1e-12;}
+function fmt(v,d){if(v==null||!isFinite(v))return "?";
+  if(d==null){const r=Math.round(v*1e6)/1e6;return String(r);}
+  let s=v.toFixed(d);if(s.indexOf(".")>=0){s=s.replace(/0+$/,"").replace(/\.$/,"");}
+  if(s==="-0")s="0";return s;}
+function sigmoid(x){return 1/(1+Math.exp(-x));}
+function sgn(v){return v>=0?"+1":"-1";}
+function randOf(a){return a[Math.floor(Math.random()*a.length)];}
+
+/* ================= state & engine ================= */
+let cur=null; // {mod, judul, warna, steps, idx, fields:{}, meta}
+
+function newField(o){ // {id,label,expected,tol,kind,choices,hint,sol,diag,topic}
+  return Object.assign({kind:"num",tol:0,status:"idle",counted:false,
+    showHint:false,showSol:false,msg:null},o);
+}
+function infoStep(title,html){return {title:title,sub:html,rows:[],info:true};}
+
+function startWizard(mod,judul,warna,steps,meta){
+  cur={mod:mod,judul:judul,warna:warna,steps:steps,idx:0,meta:meta||{},
+    score:{benar:0,salah:0,bantu:0},topics:{}};
+  steps.forEach(st=>st.rows.forEach(r=>r.fields.forEach(f=>{f.status="idle";})));
+  renderStep();
+}
+function fieldsOfStep(st){const a=[];st.rows.forEach(r=>r.fields.forEach(f=>a.push(f)));return a;}
+
+function renderStep(){
+  const st=cur.steps[cur.idx];
+  const tot=cur.steps.length;
+  let h='<div class="card">';
+  h+='<span class="badge '+cur.warna+'">'+cur.judul+'</span>';
+  h+='<div class="muted" style="margin-top:6px">Langkah '+(cur.idx+1)+' dari '+tot+'</div>';
+  h+='<div class="progress"><div style="width:'+(100*cur.idx/tot)+'%"></div></div>';
+  if(cur.idx>0&&cur.meta.soal){
+    h+='<details class="soalbox"'+(cur.meta.soalOpen!==false?" open":"")+
+       ' ontoggle="cur.meta.soalOpen=this.open">'+
+       '<summary>&#128203; Soal lengkap (data, pola &amp; bobot awal) &mdash; klik untuk buka/tutup</summary>'+
+       cur.meta.soal+'</details>';
+  }
+  h+='<h2>'+st.title+'</h2>';
+  if(st.sub)h+='<div style="font-size:13.5px;line-height:1.5">'+st.sub+'</div>';
+  st.rows.forEach(function(r,ri){
+    if(r.given)h+='<div class="given">'+r.given+'</div>';
+    r.fields.forEach(function(f){
+      h+='<div class="frow"><label>'+f.label+'</label>';
+      if(f.kind==="choice"){
+        h+='<select id="in_'+f.id+'" class="'+cls(f)+'"><option value="">-- pilih --</option>';
+        f.choices.forEach(c=>{h+='<option value="'+c.v+'"'+(f.val===c.v?" selected":"")+'>'+c.label+'</option>';});
+        h+='</select>';
+      }else{
+        h+='<input type="text" inputmode="decimal" id="in_'+f.id+'" class="'+cls(f)+'" value="'+(f.val!=null?f.val:"")+'" autocomplete="off">';
+      }
+      h+='<span class="st">'+icon(f)+'</span>';
+      h+='<button class="btn small ghost" onclick="toggleHint(\''+f.id+'\')">Petunjuk</button>';
+      h+='<button class="btn small ghost" onclick="giveUp(\''+f.id+'\')">Menyerah</button>';
+      if(f.showHint)h+='<div class="fb hint"><b>Petunjuk:</b> '+f.hint+'</div>';
+      if(f.showSol)h+='<div class="fb sol"><b>Cara lengkap:</b> '+f.sol+'</div>';
+      if(f.msg)h+='<div class="fb '+f.msgCls+'">'+f.msg+'</div>';
+      h+='</div>';
+    });
+  });
+  const all=fieldsOfStep(st);
+  const done=st.info||all.every(f=>f.status==="ok"||f.status==="helped");
+  h+='<div class="stepbtns">';
+  if(!st.info){
+    h+='<button class="btn" onclick="checkStep()">Periksa langkah ini</button>';
+    h+='<button class="btn warn" onclick="revealStep()">Pusing total &mdash; tampilkan semua</button>';
+  }
+  if(cur.idx>0)h+='<button class="btn sec" onclick="nav(-1)">&larr; Kembali</button>';
+  h+='<button class="btn sec" id="btnNext" onclick="nav(1)" '+(done?"":"disabled")+'>'+
+     (cur.idx===tot-1?"Selesai &rarr;":"Lanjut &rarr;")+'</button>';
+  h+='<span class="scorebar">Benar langsung: '+cur.score.benar+' &middot; Salah dulu: '+
+     cur.score.salah+' &middot; Dibantu: '+cur.score.bantu+'</span>';
+  h+='</div></div>';
+  if(st.note)h+='<div class="tips">'+st.note+'</div>';
+  $("#app").innerHTML=h;
+  setNav("nav-"+cur.mod);
+}
+function cls(f){return f.status==="ok"?"ok":f.status==="wrong"?"bad":f.status==="helped"?"helped":"";}
+function icon(f){return f.status==="ok"?"&#9989;":f.status==="wrong"?"&#10060;":
+  f.status==="helped"?"&#127937;":"";}
+
+function keepVals(){const st=cur.steps[cur.idx];fieldsOfStep(st).forEach(f=>{
+  const el=$("#in_"+f.id);if(el)f.val=el.value;});}
+function toggleHint(id){keepVals();const f=findField(id);f.showHint=!f.showHint;renderStep();}
+function findField(id){let r=null;cur.steps[cur.idx].rows.forEach(rw=>rw.fields.forEach(f=>{
+  if(f.id===id)r=f;}));return r;}
+function giveUp(id){keepVals();const f=findField(id);
+  f.showSol=true;f.val=(f.kind==="choice")?f.expected:fmt(f.expected,f.dec==null?4:f.dec);
+  if(!f.counted){cur.score.bantu++;f.counted=true;}
+  f.status="helped";f.msg=null;bumpTopic(f,"bantu");renderStep();}
+function revealStep(){keepVals();fieldsOfStep(cur.steps[cur.idx]).forEach(f=>{
+  if(f.status!=="ok"){f.showSol=true;f.val=(f.kind==="choice")?f.expected:fmt(f.expected,f.dec==null?4:f.dec);
+    if(!f.counted){cur.score.bantu++;f.counted=true;}f.status="helped";f.msg=null;
+    bumpTopic(f,"bantu");}});renderStep();}
+function bumpTopic(f,k){if(!f.topic)return;if(!cur.topics[f.topic])cur.topics[f.topic]={salah:0,bantu:0};
+  cur.topics[f.topic][k]++;}
+
+function checkStep(){
+  keepVals();
+  fieldsOfStep(cur.steps[cur.idx]).forEach(function(f){
+    if(f.status==="ok"||f.status==="helped")return;
+    if(f.kind==="choice"){
+      if(!f.val){f.status="wrong";f.msg="Belum dipilih.";f.msgCls="diag";return;}
+      if(f.val===f.expected){setOk(f);}else{setWrong(f,f.diag?f.diag(f.val):null);}
+      return;
+    }
+    const v=parseNum(f.val);
+    if(!isFinite(v)){f.status="wrong";f.msg="Belum diisi / bukan angka. Gunakan titik atau koma untuk desimal, mis. <span class=mono>-0,0066</span>.";f.msgCls="diag";return;}
+    if(near(v,f.expected,f.tol)){setOk(f);}
+    else{setWrong(f,f.diag?f.diag(v):null);}
+  });
+  renderStep();
+}
+function setOk(f){f.status="ok";f.msg=f.okmsg||null;f.msgCls="okmsg";
+  if(!f.counted){cur.score.benar++;f.counted=true;}}
+function setWrong(f,d){const first=(f.status==="idle");f.status="wrong";
+  f.msg=(d?d+" ":"")+"Coba hitung ulang &mdash; atau klik <b>Petunjuk</b> (rumus saja) / <b>Menyerah</b> (cara lengkap).";
+  f.msgCls="diag";
+  if(first&&!f.counted){cur.score.salah++;f.counted=true;bumpTopic(f,"salah");}
+  else bumpTopic(f,"salah");}
+
+function nav(d){keepVals();
+  if(d>0&&cur.idx===cur.steps.length-1){summary();return;}
+  cur.idx+=d;renderStep();window.scrollTo(0,0);}
+
+const TOPIC_ADVICE={
+  "hebb-d":"Rumus geseran Hebb: &Delta;wi = xi &times; t. Perhatikan tanda: (&minus;)&times;(&minus;)=(+). Lihat PPT slide 13-14.",
+  "hebb-w":"w baru = w lama + &Delta;wi. Hasil kali BUKAN bobot baru &mdash; wajib ditambah bobot lama. Lihat PPT slide 18 (bedah satu baris).",
+  "hebb-uji":"Pengujian: y = &Sigma; xi&middot;wi (kalikan posisi demi posisi lalu jumlahkan), lalu aktivasi bipolar. Lihat PPT slide 19.",
+  "p-Y":"Y = (x1&times;w1) + (x2&times;w2) + b. Jangan lupa MENAMBAH bias b di akhir. Lihat PPT slide 22.",
+  "p-y":"Aktivasi step: Y &gt; 0 &rarr; y=1, selain itu y=0. Lihat PPT slide 22.",
+  "p-eps":"&epsilon; = T &minus; y (target dikurangi output, bukan sebaliknya). Lihat PPT slide 23.",
+  "p-upd":"&Delta;wi = &alpha;&middot;&epsilon;&middot;xi, &Delta;b = &alpha;&middot;&epsilon;, lalu w baru = w lama + &Delta;. Update HANYA saat &epsilon; &ne; 0. Lihat PPT slide 22-23.",
+  "bp-h":"Hi = (x1&times;w1hi) + (x2&times;w2hi) + bhi. Hati-hati dengan bias negatif. Lihat PPT slide 42.",
+  "bp-sig":"Sigmoid: 1/(1+e^(&minus;x)). Tanda minus di pangkat sering tertukar. Lihat PPT slide 39.",
+  "bp-y":"y = (Oh1&times;wh1O) + (Oh2&times;wh2O) + bhO &mdash; inputnya Oh, bukan x! Lihat PPT slide 42.",
+  "bp-dO":"&delta;O = (T&minus;Oy) &times; Oy &times; (1&minus;Oy). Tiga faktor, jangan ada yang tertinggal. Lihat PPT slide 43.",
+  "bp-dh":"&delta;hi = (&delta;O&times;whiO) &times; Ohi &times; (1&minus;Ohi). Pakai bobot LAMA jalur itu. Lihat PPT slide 43.",
+  "bp-upd":"&Delta;w = &alpha;&times;&delta;&times;input-koneksi. Bobot menuju output memakai input Oh1/Oh2, bukan x1/x2. Lihat PPT slide 44.",
+};
+function summary(){
+  const s=cur.score;const tot=s.benar+s.salah+s.bantu;
+  let h='<div class="card"><span class="badge '+cur.warna+'">'+cur.judul+'</span>';
+  h+='<h2>Hasil Latihanmu</h2>';
+  h+='<div class="kv"><div><b style="font-size:26px;color:var(--green)">'+s.benar+'</b><div class="muted">benar langsung</div></div>';
+  h+='<div><b style="font-size:26px;color:var(--red)">'+s.salah+'</b><div class="muted">sempat salah</div></div>';
+  h+='<div><b style="font-size:26px;color:var(--yell-d)">'+s.bantu+'</b><div class="muted">pakai bantuan</div></div>';
+  h+='<div><b style="font-size:26px;color:var(--navy)">'+(tot?Math.round(100*s.benar/tot):0)+'%</b><div class="muted">langsung benar</div></div></div>';
+  const keys=Object.keys(cur.topics).filter(k=>cur.topics[k].salah+cur.topics[k].bantu>0)
+    .sort((a,b)=>(cur.topics[b].salah+cur.topics[b].bantu)-(cur.topics[a].salah+cur.topics[a].bantu));
+  if(keys.length){
+    h+='<h3>Bagian yang perlu kamu ulang:</h3>';
+    keys.forEach(k=>{const t=cur.topics[k];
+      h+='<div class="fb diag" style="margin:6px 0"><b>'+(t.salah+t.bantu)+'x tersandung</b> &mdash; '+(TOPIC_ADVICE[k]||k)+'</div>';});
+  }else if(tot>0){
+    h+='<div class="fb okmsg">Sempurna! Tidak ada bagian yang tersandung. Coba mode <b>soal acak</b> untuk menguji lagi.</div>';
+  }
+  if(cur.meta.penutup)h+=cur.meta.penutup;
+  h+='<div class="stepbtns">';
+  h+='<button class="btn" onclick="landing(\''+cur.mod+'\')">Latihan lagi (modul ini)</button>';
+  h+='<button class="btn sec" onclick="goHome()">Ke beranda</button></div></div>';
+  $("#app").innerHTML=h;window.scrollTo(0,0);
+}
+
+/* ================= beranda & landing ================= */
+function setNav(id){document.querySelectorAll("nav button").forEach(b=>b.classList.remove("act"));
+  const el=$("#"+id);if(el)el.classList.add("act");}
+function goHome(){
+  let h='<div class="card"><h2>Selamat datang!</h2>'+
+  '<p style="font-size:14px">Web ini pendamping PPT <i>Materi JST</i>. Cara pakainya: pilih modul &rarr; kerjakan isian langkah demi langkah &rarr; klik <b>Periksa</b>. '+
+  'Yang salah ditandai <span style="color:var(--red)">merah</span> beserta <b>diagnosis letak salahnya</b>. Kalau pusing di isian tertentu, pakai tombol <b>Petunjuk</b> (rumus + bahan, tanpa jawaban) atau <b>Menyerah</b> (cara lengkap ditampilkan &mdash; dihitung sebagai "dibantu", bukan salah).</p>'+
+  '<p class="muted">Desimal boleh pakai koma atau titik (0,5 atau 0.5). Untuk backprop, isi minimal 4 angka di belakang koma.</p></div>';
+  h+='<div class="modulecards">';
+  h+=mc("hebb","var(--orange)","1. Model Hebb","Latih bobot pengenal huruf 3&times;3 (&Delta;w = x&middot;t), lalu uji. Cocok untuk memantapkan w lama + &Delta;.","tag-h");
+  h+=mc("ptron","var(--green)","2. Perceptron","Jalani epoch demi epoch: hitung Y, aktivasi, error &epsilon;, dan update bobot hanya saat salah.","tag-p");
+  h+=mc("bp","var(--purple)","3. Backpropagation","Satu iterasi penuh jaringan 2-2-1: maju (sigmoid), mundur (&delta;), lalu perbaiki 9 parameter.","tag-b");
+  h+='</div>';
+  h+='<div class="card"><h3>Rumus saku</h3>'+
+  '<span class="formula">Hebb: &Delta;wi = xi.t</span>'+
+  '<span class="formula">Perceptron: &Delta;wi = &alpha;.&epsilon;.xi, &epsilon; = t-y</span>'+
+  '<span class="formula">Backprop: &Delta;w = &alpha;.&delta;.input</span>'+
+  '<span class="formula">Semua: W baru = W lama + &Delta;W</span></div>';
+  $("#app").innerHTML=h;setNav("nav-home");
+}
+function mc(mod,color,judul,isi,tag){
+  return '<div class="mcard" style="border-color:'+color+'" onclick="landing(\''+mod+'\')">'+
+  '<span class="badge '+tag+'">MODUL</span><h3 style="color:'+color+'">'+judul+'</h3>'+
+  '<p style="font-size:13px">'+isi+'</p><button class="btn small" style="background:'+color+'">Mulai &rarr;</button></div>';
+}
+function landing(mod){
+  const info={
+    hebb:{c:"var(--orange)",t:"Model Hebb",d:"Kamu akan melatih 9 bobot untuk membedakan dua pola huruf 3&times;3, lalu mengujinya. Persis tabel di PPT &mdash; tapi kali ini KAMU yang mengisi."},
+    ptron:{c:"var(--green)",t:"Perceptron",d:"Kamu akan menjalani pelatihan iterasi demi iterasi sampai satu epoch bersih tanpa kesalahan. Aplikasi selalu melanjutkan dengan nilai yang benar, jadi salah di satu iterasi tidak merusak iterasi berikutnya."},
+    bp:{c:"var(--purple)",t:"Backpropagation",d:"Kamu akan menghitung satu iterasi penuh jaringan 2-2-1: fase maju, fase mundur, dan update 9 parameter. Petunjuk menyediakan nilai e^(-x) supaya fokusmu di alur, bukan kalkulator."}};
+  const i=info[mod];
+  let h='<div class="card"><h2 style="color:'+i.c+'">'+i.t+'</h2><p style="font-size:14px">'+i.d+'</p>';
+  h+='<div class="stepbtns">';
+  h+='<button class="btn" style="background:'+i.c+'" onclick="mulai(\''+mod+'\',false)">Soal papan tulis</button>';
+  h+='<button class="btn sec" onclick="mulai(\''+mod+'\',true)">Soal acak (baru terus)</button>';
+  h+='</div><p class="muted" style="margin-top:10px">Soal papan = angka yang sama dengan PPT/papan kuliah (bagus untuk pertama kali). Soal acak = angka baru setiap dijalankan (bagus untuk mengulang).</p></div>';
+  $("#app").innerHTML=h;setNav("nav-"+mod);
+}
+function mulai(mod,acak){
+  let r=null,judul="",tag="";
+  if(mod==="hebb"){r=buildHebb(acak);judul="MODUL HEBB";tag="tag-h";}
+  if(mod==="ptron"){r=buildPtron(acak);judul="MODUL PERCEPTRON";tag="tag-p";}
+  if(mod==="bp"){r=buildBP(acak);judul="MODUL BACKPROP";tag="tag-b";}
+  startWizard(mod,judul,tag,r.steps,{soal:r.soal});
+}
+
+/* ================= MODUL HEBB ================= */
+const PATTERNS={
+  X:[1,-1,1,-1,1,-1,1,-1,1], L:[1,-1,-1,1,-1,-1,1,1,1],
+  O:[1,1,1,1,-1,1,1,1,1],    T:[1,1,1,-1,1,-1,-1,1,-1],
+  I:[-1,1,-1,-1,1,-1,-1,1,-1],U:[1,-1,1,1,-1,1,1,1,1],
+  C:[1,1,1,1,-1,-1,1,1,1],   H:[1,-1,1,1,1,1,1,-1,1]};
+function gridHTML(p,nums){let h='<div class="grid3">';
+  for(let i=0;i<9;i++){h+='<div class="'+(p[i]===1?"px-on":"px-off")+'">'+
+    (nums?(i+1):(p[i]===1?"1":"-1"))+'</div>';}
+  return h+'</div>';}
+function vecStr(v){return "["+v.map(x=>fmt(x)).join(", ")+"]";}
+
+function buildHebb(acak){
+  let n1="X",n2="L";
+  if(acak){const ks=Object.keys(PATTERNS);n1=randOf(ks);do{n2=randOf(ks);}while(n2===n1);}
+  const p1=PATTERNS[n1],p2=PATTERNS[n2],t1=1,t2=-1;
+  const w1=p1.map(x=>x*t1);                    // setelah pola 1
+  const w2=w1.map((w,i)=>w+p2[i]*t2);          // setelah pola 2
+  const y1=p1.reduce((s,x,i)=>s+x*w2[i],0);
+  const y2=p2.reduce((s,x,i)=>s+x*w2[i],0);
+  const steps=[];
+  const soal='<div class="kv"><div><b>Pola 1: huruf '+n1+' (t = +1)</b>'+gridHTML(p1)+'</div>'+
+    '<div><b>Pola 2: huruf '+n2+' (t = -1)</b>'+gridHTML(p2)+'</div>'+
+    '<div><b>Nomor piksel</b>'+gridHTML([1,1,1,1,1,1,1,1,1],true)+'</div></div>'+
+    '<p>Kotak gelap = piksel hidup = <b>1</b>; kotak terang = mati = <b>-1</b>. Bobot awal w1..w9 = 0.</p>'+
+    '<span class="formula">&Delta;wi = xi . t</span><span class="formula">wi baru = wi lama + &Delta;wi</span>';
+  steps.push(infoStep("Soal: kenali huruf "+n1+" vs "+n2,
+    soal+'<p><b>Tugasmu:</b> latih kedua pola dengan aturan Hebb, lalu uji. Soal ini akan tetap terlihat di panel atas setiap langkah.</p>'));
+  steps.push(latihStep("Latihan pola 1: huruf "+n1+" (t = +1)",p1,t1,
+    Array(9).fill(0),w1,"1",n1));
+  steps.push(latihStep("Latihan pola 2: huruf "+n2+" (t = -1) - lanjut dari bobot barusan!",
+    p2,t2,w1,w2,"2",n2));
+  steps.push(ujiStep("Pengujian 1: masukkan pola "+n1,p1,w2,y1,"u1",n1,1));
+  steps.push(ujiStep("Pengujian 2: masukkan pola "+n2,p2,w2,y2,"u2",n2,-1));
+  steps[steps.length-1].note="Setelah selesai, perhatikan bobot akhir "+vecStr(w2)+
+    ": nilai 0 = piksel yang sama di kedua huruf (tidak membedakan), nilai &plusmn;2 = piksel ciri pembeda.";
+  return {steps:steps,soal:soal};
+}
+function latihStep(title,p,t,wl,wb,pref,nama){
+  const rows=[];
+  for(let i=0;i<9;i++){
+    const d=p[i]*t;
+    rows.push({given:"Baris i="+(i+1)+" &nbsp;|&nbsp; bahan: <span class=mono>w"+(i+1)+
+      " lama = "+wl[i]+"</span>, <span class=mono>x"+(i+1)+" = "+p[i]+
+      "</span> (piksel no."+(i+1)+" huruf "+nama+"), <span class=mono>t = "+t+"</span>",
+      fields:[
+      newField({id:"h"+pref+"d"+i,label:"&Delta;w"+(i+1)+" =",expected:d,tol:0,dec:0,
+        topic:"hebb-d",
+        hint:"Kalikan dua bahan: &Delta;w"+(i+1)+" = x"+(i+1)+" &times; t = ("+p[i]+
+          ") &times; ("+t+"). Ingat (&minus;)&times;(&minus;) = (+).",
+        sol:"&Delta;w"+(i+1)+" = x"+(i+1)+" &times; t = ("+p[i]+") &times; ("+t+") = <b>"+d+"</b>. Ini baru GESERAN, bukan bobot baru.",
+        diag:function(v){
+          if(near(v,p[i],0)&&t===-1)return "Kamu menulis nilai x"+(i+1)+" saja &mdash; lupa dikali t = -1.";
+          if(near(v,-d,0))return "Tandanya terbalik. ("+p[i]+")&times;("+t+"): ingat aturan tanda perkalian.";
+          if(near(v,wl[i]+d,0))return "Itu nilai w baru. Kolom ini hanya minta &Delta; (hasil kali xi&times;t) saja.";
+          return null;}}),
+      newField({id:"h"+pref+"w"+i,label:"w"+(i+1)+" baru =",expected:wl[i]+d,tol:0,dec:0,
+        topic:"hebb-w",
+        hint:"w"+(i+1)+" baru = w"+(i+1)+" lama + &Delta;w"+(i+1)+" = "+wl[i]+" + (&Delta; yang barusan kamu hitung).",
+        sol:"w"+(i+1)+" baru = w lama + &Delta; = "+wl[i]+" + ("+d+") = <b>"+(wl[i]+d)+"</b>.",
+        diag:function(v){
+          if(near(v,d,0)&&wl[i]!==0)return "Itu baru &Delta;-nya (geseran). Jangan lupa DITAMBAHKAN ke w lama = "+wl[i]+".";
+          if(near(v,wl[i],0)&&d!==0)return "Itu masih w lama. Tambahkan &Delta;w"+(i+1)+" = "+d+".";
+          if(near(v,wl[i]-d,0)&&d!==0)return "Kamu MENGURANGKAN &Delta;. Rumusnya dijumlahkan: w lama + &Delta; (kalau &Delta; negatif, otomatis jadi pengurangan).";
+          return null;}})
+    ]});
+  }
+  return {title:title,sub:"Isi kolom &Delta; dan w baru untuk KESEMBILAN baris. Bahan tiap baris sudah disediakan di kotak abu-abu.",rows:rows};
+}
+function ujiStep(title,p,W,y,pref,nama,target){
+  const parts=p.map((x,i)=>"("+x+")("+fmt(W[i])+")").join(" + ");
+  const rows=[
+    {given:"x ("+nama+") = <span class=mono>"+vecStr(p)+"</span><br>W akhir = <span class=mono>"+
+      vecStr(W)+"</span> &nbsp;|&nbsp; target huruf "+nama+" = "+target,
+     fields:[newField({id:pref+"y",label:"y = &Sigma; xi.wi =",expected:y,tol:0,dec:0,
+      topic:"hebb-uji",
+      hint:"Kalikan posisi demi posisi lalu jumlahkan: y = "+parts+". Hanya posisi dengan W &ne; 0 yang menyumbang.",
+      sol:"y = "+parts+" = <b>"+y+"</b>.",
+      diag:function(v){if(near(v,-y,0)&&y!==0)return "Tanda totalmu terbalik &mdash; cek perkalian tanda tiap suku.";return null;}})]},
+    {fields:[newField({id:pref+"a",label:"aktivasi f(y) &rarr; output =",kind:"choice",
+      expected:sgn(y),choices:[{v:"+1",label:"+1"},{v:"-1",label:"-1"}],
+      topic:"hebb-uji",
+      hint:"Aturan bipolar: f(y) &ge; 0 &rarr; +1; f(y) &lt; 0 &rarr; -1. Nilai y sudah kamu hitung di atas.",
+      sol:"y = "+y+" "+(y>=0?"&ge; 0 sehingga output = <b>+1</b>":"&lt; 0 sehingga output = <b>-1</b>")+".",
+      okmsg:"Output = "+sgn(y)+" dan target = "+(target>0?"+1":"-1")+" &rarr; "+
+        ((sgn(y)===(target>0?"+1":"-1"))?"COCOK, jaringan mengenali huruf ini!":"tidak cocok (pola ini memang sulit untuk Hebb).")})]}
+  ];
+  return {title:title,sub:"Gunakan bobot AKHIR hasil pelatihan kedua pola.",rows:rows};
+}
+
+/* ================= MODUL PERCEPTRON ================= */
+function simPtron(data,alpha){
+  let w1=0,w2=0,b=0;const iters=[];let converged=false;
+  for(let ep=1;ep<=10&&!converged;ep++){
+    let err=0;
+    for(let i=0;i<data.length;i++){
+      const x1=data[i][0],x2=data[i][1],t=data[i][2];
+      const Y=Math.round((x1*w1+x2*w2+b)*1e6)/1e6;
+      const y=Y>0?1:0;const e=t-y;
+      const rec={ep:ep,it:i+1,x1:x1,x2:x2,t:t,w1:w1,w2:w2,b:b,Y:Y,y:y,e:e};
+      if(e!==0){err++;
+        rec.dw1=Math.round(alpha*e*x1*1e6)/1e6;rec.dw2=Math.round(alpha*e*x2*1e6)/1e6;
+        rec.db=alpha*e;
+        w1=Math.round((w1+rec.dw1)*1e6)/1e6;w2=Math.round((w2+rec.dw2)*1e6)/1e6;
+        b=Math.round((b+rec.db)*1e6)/1e6;}
+      rec.w1a=w1;rec.w2a=w2;rec.ba=b;iters.push(rec);
+    }
+    if(err===0)converged=true;
+  }
+  return {iters:iters,w1:w1,w2:w2,b:b,converged:converged};
+}
+function randPtronData(){
+  for(let att=0;att<40;att++){
+    const d=[];
+    for(let i=0;i<3;i++)d.push([+(0.7+Math.random()*0.6).toFixed(1),
+                                +(0.1+Math.random()*0.5).toFixed(1),1]);
+    for(let i=0;i<2;i++)d.push([+(0.1+Math.random()*0.4).toFixed(1),
+                                +(0.8+Math.random()*0.6).toFixed(1),0]);
+    const r=simPtron(d,1);
+    if(r.converged&&r.iters.length<=25)return d;
+  }
+  return [[1.2,0.3,1],[0.8,0.6,1],[1.1,1,1],[0.4,1,0],[0.5,1.2,0]];
+}
+function buildPtron(acak){
+  const data=acak?randPtronData():[[1.2,0.3,1],[0.8,0.6,1],[1.1,1,1],[0.4,1,0],[0.5,1.2,0]];
+  const sim=simPtron(data,1);
+  const steps=[];
+  let dt='<table class="rk"><tr><th>Data</th><th>x1</th><th>x2</th><th>T</th></tr>';
+  data.forEach((r,i)=>{dt+='<tr><td>'+(i+1)+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';});
+  dt+='</table>';
+  const soal=dt+'<p>Inisialisasi: <span class=mono><b>w1 = 0, w2 = 0, b = 0, &alpha; = 1</b></span></p>'+
+    '<span class="formula">Y = &Sigma;(xi.wi) + b</span><span class="formula">Y &gt; 0 &rarr; y=1, selainnya y=0</span>'+
+    '<span class="formula">&epsilon; = T - y</span><span class="formula">&Delta;wi = &alpha;.&epsilon;.xi &nbsp; &Delta;b = &alpha;.&epsilon;</span>';
+  steps.push(infoStep("Soal: klasifikasi "+data.length+" data",
+    soal+'<p>Kerjakan iterasi demi iterasi sampai satu epoch penuh tanpa kesalahan. Tabel data akan tetap terlihat di panel atas setiap langkah.</p>'));
+  let lastEp=0;
+  sim.iters.forEach(function(r){
+    if(r.ep!==lastEp&&r.ep>1){
+      steps.push(infoStep("Masuk Epoch "+r.ep,
+        '<p>Epoch '+(r.ep-1)+' masih memuat kesalahan, jadi SEMUA data diperiksa ulang dari awal. '+
+        'Bobot <b>tidak direset</b> &mdash; kita lanjut dengan <span class=mono>w1='+fmt(r.w1)+', w2='+fmt(r.w2)+', b='+fmt(r.b)+'</span>.</p>'));
+    }
+    lastEp=r.ep;
+    steps.push(iterStep(r));
+    if(r.e!==0)steps.push(updStep(r));
+  });
+  steps.push({title:"Kesimpulan pelatihan",sub:
+    "Epoch terakhir selesai TANPA satu pun kesalahan (semua &epsilon; = 0).",
+    rows:[{fields:[newField({id:"pconc",label:"Apa langkah berikutnya?",kind:"choice",
+      expected:"stop",choices:[{v:"stop",label:"Berhenti - syarat 'tidak ada error' terpenuhi, model selesai"},
+        {v:"lanjut",label:"Lanjut satu epoch lagi supaya makin pintar"}],
+      topic:"p-upd",
+      hint:"Lihat langkah 7 algoritma: ulangi SAMPAI tidak ada error. Kalau sudah tidak ada?",
+      sol:"Karena satu epoch penuh bersih, pelatihan <b>berhenti</b>. Menambah epoch tidak mengubah apa pun (semua &Delta; = 0).",
+      okmsg:"Model akhir: <span class=mono>y = f("+fmt(sim.w1)+"&middot;x1 + ("+fmt(sim.w2)+")&middot;x2 + "+fmt(sim.b)+")</span>"})]}],
+    note:"Bobot akhir: w1 = "+fmt(sim.w1)+", w2 = "+fmt(sim.w2)+", b = "+fmt(sim.b)+"."});
+  return {steps:steps,soal:soal};
+}
+function iterStep(r){
+  const Yexp="( "+r.x1+" &times; "+fmt(r.w1)+" ) + ( "+r.x2+" &times; "+fmt(r.w2)+" ) + "+fmt(r.b);
+  const rows=[{given:"<b>Epoch "+r.ep+" &mdash; Iterasi "+r.it+"</b> &nbsp;|&nbsp; data: <span class=mono>(x1="+r.x1+
+    ", x2="+r.x2+", T="+r.t+")</span> &nbsp;|&nbsp; kondisi awal: <span class=mono>w1="+fmt(r.w1)+
+    ", w2="+fmt(r.w2)+", b="+fmt(r.b)+"</span>",
+    fields:[
+    newField({id:"Y"+r.ep+"_"+r.it,label:"Y =",expected:r.Y,tol:0.005,dec:4,topic:"p-Y",
+      hint:"Y = (x1&times;w1) + (x2&times;w2) + b = "+Yexp+". Hitung tiap kurung dulu, baru jumlahkan.",
+      sol:"Y = "+Yexp+" = <b>"+fmt(r.Y)+"</b>.",
+      diag:function(v){
+        if(near(v,r.Y-r.b,0.002)&&Math.abs(r.b)>1e-9)return "Hasilmu = Y tanpa bias. Jangan lupa MENAMBAH b = "+fmt(r.b)+" di akhir.";
+        if(near(v,r.x1*r.w2+r.x2*r.w1+r.b,0.002)&&Math.abs(r.w1-r.w2)>1e-9)return "Sepertinya bobotnya tertukar: x1 harus dikali w1, x2 dikali w2.";
+        return null;}}),
+    newField({id:"yy"+r.ep+"_"+r.it,label:"y (aktivasi) =",kind:"choice",expected:String(r.y),
+      choices:[{v:"1",label:"1"},{v:"0",label:"0"}],topic:"p-y",
+      hint:"Step: jika Y &gt; 0 maka y = 1; jika Y &le; 0 maka y = 0. Y barusan = "+fmt(r.Y)+".",
+      sol:"Y = "+fmt(r.Y)+" "+(r.y===1?"&gt; 0 &rarr; y = <b>1</b>":"&le; 0 &rarr; y = <b>0</b>")+"."}),
+    newField({id:"e"+r.ep+"_"+r.it,label:"&epsilon; = T - y =",expected:r.e,tol:0,dec:0,topic:"p-eps",
+      hint:"&epsilon; = T &minus; y = "+r.t+" &minus; (y barusan). Urutannya target dulu.",
+      sol:"&epsilon; = "+r.t+" &minus; "+r.y+" = <b>"+r.e+"</b>."+(r.e===0?" Prediksi benar.":" Prediksi salah &rarr; wajib update."),
+      diag:function(v){if(near(v,-r.e,0)&&r.e!==0)return "Kebalik: rumusnya T &minus; y, bukan y &minus; T.";return null;}}),
+    newField({id:"d"+r.ep+"_"+r.it,label:"Keputusan:",kind:"choice",
+      expected:r.e!==0?"upd":"skip",
+      choices:[{v:"upd",label:"Perbaiki bobot & bias"},{v:"skip",label:"Tidak ada perubahan"}],
+      topic:"p-upd",
+      hint:"Aturan: update HANYA saat &epsilon; &ne; 0.",
+      sol:r.e!==0?"&epsilon; = "+r.e+" &ne; 0 &rarr; <b>perbaiki</b>.":"&epsilon; = 0 &rarr; <b>tidak ada perubahan</b>; &Delta; pasti 0 semua.",
+      okmsg:r.e!==0?null:"Benar &mdash; bobot tetap w1="+fmt(r.w1a)+", w2="+fmt(r.w2a)+", b="+fmt(r.ba)+". Lanjut ke data berikutnya."})
+  ]}];
+  return {title:"Epoch "+r.ep+" / Iterasi "+r.it+" - hitung & putuskan",rows:rows};
+}
+function updStep(r){
+  function mk(id,label,exp,hint,sol,diag,topic){return newField({id:id,label:label,expected:exp,
+    tol:0.005,dec:4,hint:hint,sol:sol,diag:diag,topic:topic||"p-upd"});}
+  const rows=[{given:"&epsilon; = "+r.e+" &ne; 0 &rarr; update! &nbsp; Bahan: <span class=mono>&alpha;=1, &epsilon;="+r.e+
+    ", x1="+r.x1+", x2="+r.x2+"</span>; bobot lama <span class=mono>w1="+fmt(r.w1)+", w2="+fmt(r.w2)+", b="+fmt(r.b)+"</span>",
+    fields:[
+    mk("dw1"+r.ep+"_"+r.it,"&Delta;w1 = &alpha;.&epsilon;.x1 =",r.dw1,
+      "&Delta;w1 = 1 &times; ("+r.e+") &times; "+r.x1+".",
+      "&Delta;w1 = 1&times;("+r.e+")&times;"+r.x1+" = <b>"+fmt(r.dw1)+"</b>.",
+      function(v){if(near(v,-r.dw1,0.002))return "Tanda salah: &epsilon; = "+r.e+" membuat &Delta; ikut "+(r.e>0?"positif":"negatif")+".";
+        if(near(v,r.e,0.002)&&Math.abs(r.x1-1)>1e-9)return "Lupa dikali x1 = "+r.x1+".";return null;}),
+    mk("dw2"+r.ep+"_"+r.it,"&Delta;w2 = &alpha;.&epsilon;.x2 =",r.dw2,
+      "&Delta;w2 = 1 &times; ("+r.e+") &times; "+r.x2+".",
+      "&Delta;w2 = 1&times;("+r.e+")&times;"+r.x2+" = <b>"+fmt(r.dw2)+"</b>.",
+      function(v){if(near(v,-r.dw2,0.002))return "Tanda salah &mdash; ikuti tanda &epsilon;.";
+        if(near(v,r.e,0.002)&&Math.abs(r.x2-1)>1e-9)return "Lupa dikali x2 = "+r.x2+".";return null;}),
+    mk("db"+r.ep+"_"+r.it,"&Delta;b = &alpha;.&epsilon; =",r.db,
+      "&Delta;b = 1 &times; ("+r.e+"). Bias TIDAK dikali x.",
+      "&Delta;b = 1&times;("+r.e+") = <b>"+fmt(r.db)+"</b>.",
+      function(v){if(near(v,r.db*r.x1,0.002)||near(v,r.db*r.x2,0.002))return "Bias tidak dikali input; cukup &alpha;&times;&epsilon;.";return null;})
+  ]},{
+    fields:[
+    mk("w1a"+r.ep+"_"+r.it,"w1 baru =",r.w1a,
+      "w1 baru = w1 lama + &Delta;w1 = "+fmt(r.w1)+" + ("+fmt(r.dw1)+").",
+      "w1 baru = "+fmt(r.w1)+" + ("+fmt(r.dw1)+") = <b>"+fmt(r.w1a)+"</b>.",
+      function(v){if(near(v,r.dw1,0.002)&&Math.abs(r.w1)>1e-9)return "Itu baru &Delta;-nya. Tambahkan ke w1 lama = "+fmt(r.w1)+".";
+        if(near(v,r.w1-r.dw1,0.002))return "Kamu mengurangkan; rumusnya lama + &Delta;.";return null;}),
+    mk("w2a"+r.ep+"_"+r.it,"w2 baru =",r.w2a,
+      "w2 baru = "+fmt(r.w2)+" + ("+fmt(r.dw2)+").",
+      "w2 baru = "+fmt(r.w2)+" + ("+fmt(r.dw2)+") = <b>"+fmt(r.w2a)+"</b>.",
+      function(v){if(near(v,r.dw2,0.002)&&Math.abs(r.w2)>1e-9)return "Itu baru &Delta;-nya; tambahkan w2 lama.";return null;}),
+    mk("ba"+r.ep+"_"+r.it,"b baru =",r.ba,
+      "b baru = "+fmt(r.b)+" + ("+fmt(r.db)+").",
+      "b baru = "+fmt(r.b)+" + ("+fmt(r.db)+") = <b>"+fmt(r.ba)+"</b>.",
+      function(v){if(near(v,r.db,0.002)&&Math.abs(r.b)>1e-9)return "Itu baru &Delta;b; tambahkan b lama.";return null;})
+  ]}];
+  return {title:"Epoch "+r.ep+" / Iterasi "+r.it+" - perbaiki bobot & bias",
+    sub:"Karena prediksi salah, ketiga parameter digeser. Setelah langkah ini, nilai baru dipakai untuk iterasi berikutnya.",rows:rows};
+}
+
+/* ================= MODUL BACKPROP ================= */
+function calcBP(c){
+  const h1=c.x1*c.w11+c.x2*c.w21+c.b1, oh1=sigmoid(h1);
+  const h2=c.x1*c.w12+c.x2*c.w22+c.b2, oh2=sigmoid(h2);
+  const y=oh1*c.wo1+oh2*c.wo2+c.bo, oy=sigmoid(y);
+  const dO=(c.T-oy)*oy*(1-oy);
+  const dh1=dO*c.wo1*oh1*(1-oh1), dh2=dO*c.wo2*oh2*(1-oh2);
+  const a=c.alpha;
+  return {h1:h1,oh1:oh1,h2:h2,oh2:oh2,y:y,oy:oy,dO:dO,dh1:dh1,dh2:dh2,
+    dw11:a*dh1*c.x1,dw21:a*dh1*c.x2,db1:a*dh1,
+    dw12:a*dh2*c.x1,dw22:a*dh2*c.x2,db2:a*dh2,
+    dwo1:a*dO*oh1,dwo2:a*dO*oh2,dbo:a*dO,
+    w11n:c.w11+a*dh1*c.x1,w21n:c.w21+a*dh1*c.x2,b1n:c.b1+a*dh1,
+    w12n:c.w12+a*dh2*c.x1,w22n:c.w22+a*dh2*c.x2,b2n:c.b2+a*dh2,
+    wo1n:c.wo1+a*dO*oh1,wo2n:c.wo2+a*dO*oh2,bon:c.bo+a*dO};
+}
+function randW(){let v=0;while(v===0){v=(Math.floor(Math.random()*11)-5)/10;}return v;}
+function buildBP(acak){
+  let c;
+  if(acak){
+    const row=randOf([[1.2,0.3,1],[0.8,0.4,1],[1.1,1,1],[0.4,1,0],[0.5,1.5,0]]);
+    c={x1:row[0],x2:row[1],T:row[2],w11:randW(),w21:randW(),b1:randW(),
+       w12:randW(),w22:randW(),b2:randW(),wo1:randW(),wo2:randW(),bo:randW(),alpha:0.5};
+  }else{
+    c={x1:1.2,x2:0.3,T:1,w11:0.2,w21:-0.3,b1:0.1,w12:0.4,w22:0.1,b2:-0.2,
+       wo1:-0.4,wo2:0.2,bo:0.3,alpha:0.5};
+  }
+  const r=calcBP(c);
+  const F=fmt;
+  function nf(o){o.tol=(o.tol==null?0.005:o.tol);o.dec=(o.dec==null?4:o.dec);return newField(o);}
+  const steps=[];
+  const soal='<p>Data: <span class=mono><b>x1='+c.x1+', x2='+c.x2+', T='+c.T+'</b></span> &nbsp; | &nbsp; &alpha; = '+c.alpha+'</p>'+
+    '<table class="rk"><tr><th>w1h1</th><th>w2h1</th><th>bh1</th><th>w1h2</th><th>w2h2</th><th>bh2</th><th>wh1O</th><th>wh2O</th><th>bhO</th></tr>'+
+    '<tr><td>'+F(c.w11)+'</td><td>'+F(c.w21)+'</td><td>'+F(c.b1)+'</td><td>'+F(c.w12)+'</td><td>'+F(c.w22)+'</td><td>'+F(c.b2)+
+    '</td><td>'+F(c.wo1)+'</td><td>'+F(c.wo2)+'</td><td>'+F(c.bo)+'</td></tr></table>';
+  steps.push(infoStep("Soal: satu iterasi backpropagation (jaringan 2-2-1)",
+    soal+'<p>Urutan wajib: <b>maju</b> (h &rarr; Oh &rarr; y &rarr; Oy) &rarr; <b>mundur</b> (&delta;O &rarr; &delta;h) &rarr; <b>update</b> 9 parameter. '+
+    'Gunakan minimal 4 angka di belakang koma. Petunjuk menyediakan nilai e^(-x). Data &amp; tabel bobot awal tetap terlihat di panel atas setiap langkah.</p>'));
+  steps.push({title:"Fase maju 1: neuron h1",rows:[
+    {given:"Bahan: <span class=mono>x1="+c.x1+", x2="+c.x2+", w1h1="+F(c.w11)+", w2h1="+F(c.w21)+", bh1="+F(c.b1)+"</span>",
+     fields:[
+     nf({id:"bh1",label:"h1 =",expected:r.h1,tol:0.003,topic:"bp-h",
+       hint:"h1 = (x1&times;w1h1)+(x2&times;w2h1)+bh1 = ("+c.x1+"&times;"+F(c.w11)+")+("+c.x2+"&times;"+F(c.w21)+")+("+F(c.b1)+").",
+       sol:"h1 = ("+c.x1+"&times;"+F(c.w11)+") + ("+c.x2+"&times;"+F(c.w21)+") + ("+F(c.b1)+") = "+
+         F(c.x1*c.w11,4)+" + "+F(c.x2*c.w21,4)+" + "+F(c.b1)+" = <b>"+F(r.h1,4)+"</b>.",
+       diag:function(v){if(near(v,r.h1-c.b1,0.002))return "Kamu belum menambahkan bias bh1 = "+F(c.b1)+".";return null;}}),
+     nf({id:"boh1",label:"Oh1 = sigmoid(h1) =",expected:r.oh1,topic:"bp-sig",
+       hint:"Oh1 = 1/(1+e^(-h1)). Nilai bantu: e^("+F(-r.h1,4)+") = "+F(Math.exp(-r.h1),4)+".",
+       sol:"Oh1 = 1/(1+e^("+F(-r.h1,4)+")) = 1/(1+"+F(Math.exp(-r.h1),4)+") = 1/"+F(1+Math.exp(-r.h1),4)+" = <b>"+F(r.oh1,4)+"</b>.",
+       diag:function(v){if(near(v,1-r.oh1,0.003))return "Hasilmu = 1 &minus; Oh1: tanda pangkat e-nya terbalik.";return null;}})]}],
+    note:"Simpan Oh1 &mdash; nanti dipakai 3 kali (input output, turunan &delta;h1, dan update wh1O)."});
+  steps.push({title:"Fase maju 2: neuron h2",rows:[
+    {given:"Bahan: <span class=mono>x1="+c.x1+", x2="+c.x2+", w1h2="+F(c.w12)+", w2h2="+F(c.w22)+", bh2="+F(c.b2)+"</span>",
+     fields:[
+     nf({id:"bh2",label:"h2 =",expected:r.h2,tol:0.003,topic:"bp-h",
+       hint:"h2 = ("+c.x1+"&times;"+F(c.w12)+")+("+c.x2+"&times;"+F(c.w22)+")+("+F(c.b2)+"). Input MASIH x1 & x2, hanya bobotnya set milik h2.",
+       sol:"h2 = "+F(c.x1*c.w12,4)+" + "+F(c.x2*c.w22,4)+" + ("+F(c.b2)+") = <b>"+F(r.h2,4)+"</b>.",
+       diag:function(v){if(near(v,r.h2-c.b2,0.002))return "Bias bh2 = "+F(c.b2)+" belum ditambahkan (hati-hati, bisa negatif).";return null;}}),
+     nf({id:"boh2",label:"Oh2 = sigmoid(h2) =",expected:r.oh2,topic:"bp-sig",
+       hint:"Nilai bantu: e^("+F(-r.h2,4)+") = "+F(Math.exp(-r.h2),4)+".",
+       sol:"Oh2 = 1/(1+"+F(Math.exp(-r.h2),4)+") = <b>"+F(r.oh2,4)+"</b>."})]}]});
+  steps.push({title:"Fase maju 3: neuron output",rows:[
+    {given:"Bahan: <span class=mono>Oh1="+F(r.oh1,4)+", Oh2="+F(r.oh2,4)+", wh1O="+F(c.wo1)+", wh2O="+F(c.wo2)+", bhO="+F(c.bo)+"</span>",
+     fields:[
+     nf({id:"by",label:"y =",expected:r.y,tol:0.004,topic:"bp-y",
+       hint:"y = (Oh1&times;wh1O)+(Oh2&times;wh2O)+bhO. Perhatikan: inputnya hasil hidden (Oh), BUKAN x!",
+       sol:"y = ("+F(r.oh1,4)+"&times;"+F(c.wo1)+") + ("+F(r.oh2,4)+"&times;"+F(c.wo2)+") + "+F(c.bo)+
+         " = "+F(r.oh1*c.wo1,4)+" + "+F(r.oh2*c.wo2,4)+" + "+F(c.bo)+" = <b>"+F(r.y,4)+"</b>.",
+       diag:function(v){
+         if(near(v,c.x1*c.wo1+c.x2*c.wo2+c.bo,0.003))return "Kamu memakai x1 & x2. Untuk neuron output, inputnya Oh1 & Oh2 (hasil hidden layer).";
+         if(near(v,r.y-c.bo,0.003))return "bhO = "+F(c.bo)+" belum ditambahkan.";return null;}}),
+     nf({id:"boy",label:"Oy = sigmoid(y) =",expected:r.oy,topic:"bp-sig",
+       hint:"Nilai bantu: e^("+F(-r.y,4)+") = "+F(Math.exp(-r.y),4)+".",
+       sol:"Oy = 1/(1+"+F(Math.exp(-r.y),4)+") = <b>"+F(r.oy,4)+"</b>. Ini prediksi jaringan; bandingkan dengan T = "+c.T+"."})]}],
+    note:"Fase maju selesai. Prediksi Oy = "+F(r.oy,4)+" vs target T = "+c.T+" &mdash; selisihnya yang akan dialirkan mundur."});
+  steps.push({title:"Fase mundur 1: sinyal error output (&delta;O)",rows:[
+    {given:"Bahan: <span class=mono>T="+c.T+", Oy="+F(r.oy,4)+"</span>",
+     fields:[nf({id:"bdO",label:"&delta;O =",expected:r.dO,tol:0.004,topic:"bp-dO",
+       hint:"&delta;O = (T&minus;Oy) &times; Oy &times; (1&minus;Oy). Tiga faktor: error mentah &times; turunan sigmoid.",
+       sol:"&delta;O = ("+c.T+"&minus;"+F(r.oy,4)+") &times; "+F(r.oy,4)+" &times; (1&minus;"+F(r.oy,4)+") = "+
+         F(c.T-r.oy,4)+" &times; "+F(r.oy*(1-r.oy),4)+" = <b>"+F(r.dO,4)+"</b>.",
+       diag:function(v){
+         if(near(v,c.T-r.oy,0.01))return "Itu baru (T&minus;Oy). Masih harus dikali turunan sigmoid Oy&times;(1&minus;Oy).";
+         if(near(v,r.oy*(1-r.oy),0.01))return "Itu baru turunan Oy(1&minus;Oy); belum dikali error (T&minus;Oy).";
+         if(near(v,-r.dO,0.003)&&Math.abs(r.dO)>1e-4)return "Tanda terbalik: urutannya (T &minus; Oy), target dulu.";
+         return null;}})]}]});
+  steps.push({title:"Fase mundur 2: sinyal error hidden (&delta;h1, &delta;h2)",rows:[
+    {given:"Bahan: <span class=mono>&delta;O="+F(r.dO,4)+", wh1O="+F(c.wo1)+", wh2O="+F(c.wo2)+", Oh1="+F(r.oh1,4)+", Oh2="+F(r.oh2,4)+"</span> (pakai bobot LAMA)",
+     fields:[
+     nf({id:"bdh1",label:"&delta;h1 =",expected:r.dh1,tol:0.002,topic:"bp-dh",
+       hint:"&delta;h1 = (&delta;O&times;wh1O) &times; Oh1 &times; (1&minus;Oh1). Error output dikirim lewat bobot jalurnya sendiri.",
+       sol:"&delta;h1 = ("+F(r.dO,4)+"&times;("+F(c.wo1)+")) &times; "+F(r.oh1,4)+" &times; "+F(1-r.oh1,4)+
+         " = "+F(r.dO*c.wo1,4)+" &times; "+F(r.oh1*(1-r.oh1),4)+" = <b>"+F(r.dh1,4)+"</b>.",
+       diag:function(v){
+         if(near(v,r.dO*c.wo1,0.005))return "Itu baru (&delta;O&times;wh1O); belum dikali turunan Oh1&times;(1&minus;Oh1).";
+         if(near(v,r.dO*c.wo2*r.oh1*(1-r.oh1),0.002))return "Bobotnya salah jalur: &delta;h1 memakai wh1O = "+F(c.wo1)+", bukan wh2O.";
+         return null;}}),
+     nf({id:"bdh2",label:"&delta;h2 =",expected:r.dh2,tol:0.002,topic:"bp-dh",
+       hint:"&delta;h2 = (&delta;O&times;wh2O) &times; Oh2 &times; (1&minus;Oh2).",
+       sol:"&delta;h2 = ("+F(r.dO,4)+"&times;"+F(c.wo2)+") &times; "+F(r.oh2,4)+" &times; "+F(1-r.oh2,4)+
+         " = "+F(r.dO*c.wo2,4)+" &times; "+F(r.oh2*(1-r.oh2),4)+" = <b>"+F(r.dh2,4)+"</b>.",
+       diag:function(v){
+         if(near(v,r.dO*c.wo2,0.005))return "Belum dikali turunan Oh2&times;(1&minus;Oh2).";
+         return null;}})]}],
+    note:"Setiap neuron kini punya 'rapor kesalahan' sendiri. Tinggal memakai &delta; ini untuk menggeser semua bobot."});
+  function urow(id,nm,dexp,nexp,dfrm,dsol,nfrm,nsol,ddiag){
+    return [nf({id:"d"+id,label:"&Delta;"+nm+" =",expected:dexp,tol:0.003,topic:"bp-upd",
+        hint:dfrm,sol:dsol,diag:ddiag}),
+      nf({id:"n"+id,label:nm+" baru =",expected:nexp,tol:0.004,topic:"bp-upd",
+        hint:nfrm,sol:nsol,
+        diag:function(v){if(near(v,dexp,0.003)&&Math.abs(nexp-dexp)>0.01)return "Itu baru &Delta;-nya; tambahkan bobot lamanya.";return null;}})];
+  }
+  steps.push({title:"Update 1: jalur menuju h1 (pakai &delta;h1)",rows:[
+    {given:"Bahan: <span class=mono>&alpha;="+c.alpha+", &delta;h1="+F(r.dh1,4)+", x1="+c.x1+", x2="+c.x2+"</span>; lama: <span class=mono>w1h1="+F(c.w11)+", w2h1="+F(c.w21)+", bh1="+F(c.b1)+"</span>",
+     fields:[].concat(
+      urow("w11","w1h1",r.dw11,r.w11n,
+        "&Delta;w1h1 = &alpha;&times;&delta;h1&times;x1 = "+c.alpha+"&times;("+F(r.dh1,4)+")&times;"+c.x1+".",
+        "&Delta;w1h1 = "+c.alpha+"&times;("+F(r.dh1,4)+")&times;"+c.x1+" = <b>"+F(r.dw11,4)+"</b>.",
+        "w1h1 baru = "+F(c.w11)+" + ("+F(r.dw11,4)+").",
+        "w1h1 baru = "+F(c.w11)+" + ("+F(r.dw11,4)+") = <b>"+F(r.w11n,4)+"</b>.",
+        function(v){if(near(v,r.dh1*c.x1,0.002)&&c.alpha!==1)return "Lupa dikali &alpha; = "+c.alpha+".";
+          if(near(v,c.alpha*r.dh1*c.x2,0.002)&&Math.abs(c.x1-c.x2)>1e-9)return "Inputnya salah: koneksi ini berasal dari x1 = "+c.x1+".";return null;}),
+      urow("w21","w2h1",r.dw21,r.w21n,
+        "&Delta;w2h1 = "+c.alpha+"&times;("+F(r.dh1,4)+")&times;"+c.x2+".",
+        "&Delta;w2h1 = <b>"+F(r.dw21,4)+"</b>.",
+        "w2h1 baru = "+F(c.w21)+" + ("+F(r.dw21,4)+").",
+        "w2h1 baru = "+F(c.w21)+" + ("+F(r.dw21,4)+") = <b>"+F(r.w21n,4)+"</b>.",
+        function(v){if(near(v,c.alpha*r.dh1*c.x1,0.002)&&Math.abs(c.x1-c.x2)>1e-9)return "Inputnya x2 = "+c.x2+" untuk koneksi ini.";return null;}),
+      urow("b1","bh1",r.db1,r.b1n,
+        "&Delta;bh1 = &alpha;&times;&delta;h1 (bias tanpa input).",
+        "&Delta;bh1 = "+c.alpha+"&times;("+F(r.dh1,4)+") = <b>"+F(r.db1,4)+"</b>.",
+        "bh1 baru = "+F(c.b1)+" + ("+F(r.db1,4)+").",
+        "bh1 baru = "+F(c.b1)+" + ("+F(r.db1,4)+") = <b>"+F(r.b1n,4)+"</b>.",
+        function(v){if(near(v,c.alpha*r.dh1*c.x1,0.002))return "Bias tidak dikali input apa pun.";return null;}))}]});
+  steps.push({title:"Update 2: jalur menuju h2 (pakai &delta;h2)",rows:[
+    {given:"Bahan: <span class=mono>&alpha;="+c.alpha+", &delta;h2="+F(r.dh2,4)+", x1="+c.x1+", x2="+c.x2+"</span>; lama: <span class=mono>w1h2="+F(c.w12)+", w2h2="+F(c.w22)+", bh2="+F(c.b2)+"</span>",
+     fields:[].concat(
+      urow("w12","w1h2",r.dw12,r.w12n,
+        "&Delta;w1h2 = "+c.alpha+"&times;("+F(r.dh2,4)+")&times;"+c.x1+".",
+        "&Delta;w1h2 = <b>"+F(r.dw12,4)+"</b>.",
+        "w1h2 baru = "+F(c.w12)+" + ("+F(r.dw12,4)+").",
+        "w1h2 baru = "+F(c.w12)+" + ("+F(r.dw12,4)+") = <b>"+F(r.w12n,4)+"</b>.",
+        function(v){if(near(v,c.alpha*r.dh1*c.x1,0.002))return "&delta;-nya salah: jalur h2 memakai &delta;h2 = "+F(r.dh2,4)+".";return null;}),
+      urow("w22","w2h2",r.dw22,r.w22n,
+        "&Delta;w2h2 = "+c.alpha+"&times;("+F(r.dh2,4)+")&times;"+c.x2+".",
+        "&Delta;w2h2 = <b>"+F(r.dw22,4)+"</b>.",
+        "w2h2 baru = "+F(c.w22)+" + ("+F(r.dw22,4)+").",
+        "w2h2 baru = "+F(c.w22)+" + ("+F(r.dw22,4)+") = <b>"+F(r.w22n,4)+"</b>.",null),
+      urow("b2","bh2",r.db2,r.b2n,
+        "&Delta;bh2 = "+c.alpha+"&times;("+F(r.dh2,4)+").",
+        "&Delta;bh2 = <b>"+F(r.db2,4)+"</b>.",
+        "bh2 baru = "+F(c.b2)+" + ("+F(r.db2,4)+").",
+        "bh2 baru = "+F(c.b2)+" + ("+F(r.db2,4)+") = <b>"+F(r.b2n,4)+"</b>.",null))}]});
+  steps.push({title:"Update 3: jalur menuju output (pakai &delta;O dan Oh!)",rows:[
+    {given:"Bahan: <span class=mono>&alpha;="+c.alpha+", &delta;O="+F(r.dO,4)+", Oh1="+F(r.oh1,4)+", Oh2="+F(r.oh2,4)+"</span>; lama: <span class=mono>wh1O="+F(c.wo1)+", wh2O="+F(c.wo2)+", bhO="+F(c.bo)+"</span>",
+     fields:[].concat(
+      urow("wo1","wh1O",r.dwo1,r.wo1n,
+        "&Delta;wh1O = &alpha;&times;&delta;O&times;Oh1 &mdash; input koneksi ini adalah Oh1, BUKAN x1!",
+        "&Delta;wh1O = "+c.alpha+"&times;"+F(r.dO,4)+"&times;"+F(r.oh1,4)+" = <b>"+F(r.dwo1,4)+"</b>.",
+        "wh1O baru = "+F(c.wo1)+" + ("+F(r.dwo1,4)+").",
+        "wh1O baru = "+F(c.wo1)+" + ("+F(r.dwo1,4)+") = <b>"+F(r.wo1n,4)+"</b>.",
+        function(v){if(near(v,c.alpha*r.dO*c.x1,0.002))return "Kamu memakai x1. Koneksi ini berasal dari h1, jadi inputnya Oh1 = "+F(r.oh1,4)+". (Jebakan paling sering!)";return null;}),
+      urow("wo2","wh2O",r.dwo2,r.wo2n,
+        "&Delta;wh2O = "+c.alpha+"&times;"+F(r.dO,4)+"&times;Oh2.",
+        "&Delta;wh2O = "+c.alpha+"&times;"+F(r.dO,4)+"&times;"+F(r.oh2,4)+" = <b>"+F(r.dwo2,4)+"</b>.",
+        "wh2O baru = "+F(c.wo2)+" + ("+F(r.dwo2,4)+").",
+        "wh2O baru = "+F(c.wo2)+" + ("+F(r.dwo2,4)+") = <b>"+F(r.wo2n,4)+"</b>.",
+        function(v){if(near(v,c.alpha*r.dO*c.x2,0.002))return "Pakai Oh2 = "+F(r.oh2,4)+", bukan x2.";return null;}),
+      urow("bo","bhO",r.dbo,r.bon,
+        "&Delta;bhO = &alpha;&times;&delta;O.",
+        "&Delta;bhO = "+c.alpha+"&times;"+F(r.dO,4)+" = <b>"+F(r.dbo,4)+"</b>.",
+        "bhO baru = "+F(c.bo)+" + ("+F(r.dbo,4)+").",
+        "bhO baru = "+F(c.bo)+" + ("+F(r.dbo,4)+") = <b>"+F(r.bon,4)+"</b>.",null))}],
+    note:"Selesai! Semua 9 parameter bergeser searah tanda &delta;-nya. Iterasi berikutnya (data ke-2 dst.) mengulang proses yang sama dengan bobot baru ini."});
+  return {steps:steps,soal:soal};
+}
+
+/* ================= self-test ================= */
+(function(){
+  try{
+    const r=calcBP({x1:1.2,x2:0.3,T:1,w11:0.2,w21:-0.3,b1:0.1,w12:0.4,w22:0.1,
+      b2:-0.2,wo1:-0.4,wo2:0.2,bo:0.3,alpha:0.5});
+    const ok1=near(r.h1,0.25,1e-9)&&near(r.oh1,0.5622,5e-4)&&near(r.h2,0.31,1e-9)&&
+      near(r.oh2,0.5769,5e-4)&&near(r.y,0.1905,5e-4)&&near(r.oy,0.5475,5e-4)&&
+      near(r.dO,0.1121,5e-4)&&near(r.dh1,-0.01104,5e-4)&&near(r.dh2,0.00547,5e-4)&&
+      near(r.w11n,0.1934,5e-4)&&near(r.bon,0.356,5e-4);
+    const s=simPtron([[1.2,0.3,1],[0.8,0.6,1],[1.1,1,1],[0.4,1,0],[0.5,1.2,0]],1);
+    const ok2=near(s.w1,0.8,1e-9)&&near(s.w2,-0.7,1e-9)&&near(s.b,0,1e-9)&&
+      s.iters.length===10&&s.converged;
+    const w1=PATTERNS.X.map(x=>x*1);
+    const w2=w1.map((w,i)=>w+PATTERNS.L[i]*-1);
+    const ok3=JSON.stringify(w2)===JSON.stringify([0,0,2,-2,2,0,0,-2,0]);
+    $("#selftest").innerHTML=(ok1&&ok2&&ok3)?
+      '<span style="color:var(--green)">Mesin pemeriksa terverifikasi (cocok dengan angka papan) &#9989;</span>':
+      '<span style="color:var(--red)">Peringatan: self-test gagal!</span>';
+  }catch(e){$("#selftest").textContent="self-test error: "+e.message;}
+})();
+goHome();
+</script>
+</body>
+</html>
