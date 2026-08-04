@@ -95,6 +95,17 @@ details.soalbox{background:#fdfefe;border:1.5px dashed var(--navy);border-radius
   padding:10px 14px;margin:0 0 14px}
 details.soalbox summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:13px}
 details.soalbox[open] summary{margin-bottom:8px}
+.mt h3{margin:20px 0 6px;font-size:16px;color:var(--navy);border-left:4px solid var(--blue);padding-left:9px}
+.mt p{font-size:13.5px;line-height:1.6;margin:6px 0}
+.mt ul,.mt ol{font-size:13.5px;line-height:1.6;margin:6px 0;padding-left:22px}
+.mt li{margin:3px 0}
+.box-why{background:var(--yell);border:1px solid #e3b73a;border-radius:8px;padding:9px 13px;font-size:12.8px;margin:10px 0;line-height:1.55}
+.box-why b:first-child{color:var(--yell-d)}
+.box-ex{background:var(--soft);border:1px solid var(--border);border-radius:8px;padding:10px 13px;font-family:Consolas,monospace;font-size:13px;margin:10px 0;line-height:1.7;overflow-x:auto}
+.box-ok{background:var(--green-l);border:1px solid var(--green);border-radius:8px;padding:9px 13px;font-size:13px;margin:10px 0;line-height:1.55}
+.chipnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chipnav button{border:1.5px solid var(--border);background:#fff;border-radius:16px;padding:6px 12px;font-size:12.5px;cursor:pointer;font-weight:600;color:var(--grey)}
+.chipnav button.on{color:#fff}
 @media (max-width:640px){
   header{padding:10px 10px;gap:8px}
   header h1{font-size:14px}
@@ -134,6 +145,7 @@ details.soalbox[open] summary{margin-bottom:8px}
   </div>
   <nav>
     <button id="nav-home" onclick="goHome()">Beranda</button>
+    <button id="nav-materi" onclick="materiView(0)">Materi</button>
     <button id="nav-hebb" onclick="landing('hebb')">Hebb</button>
     <button id="nav-ptron" onclick="landing('ptron')">Perceptron</button>
     <button id="nav-bp" onclick="landing('bp')">Backprop</button>
@@ -321,6 +333,9 @@ function goHome(){
   '<p style="font-size:14px">Web ini pendamping PPT <i>Materi JST</i>. Cara pakainya: pilih modul &rarr; kerjakan isian langkah demi langkah &rarr; klik <b>Periksa</b>. '+
   'Yang salah ditandai <span style="color:var(--red)">merah</span> beserta <b>diagnosis letak salahnya</b>. Kalau pusing di isian tertentu, pakai tombol <b>Petunjuk</b> (rumus + bahan, tanpa jawaban) atau <b>Menyerah</b> (cara lengkap ditampilkan &mdash; dihitung sebagai "dibantu", bukan salah).</p>'+
   '<p class="muted">Desimal boleh pakai koma atau titik (0,5 atau 0.5). Untuk backprop, isi minimal 4 angka di belakang koma.</p></div>';
+  h+='<div class="card" style="border-left:5px solid var(--blue)"><h3 style="margin-top:0">Belum siap latihan? Baca materinya dulu</h3>'+
+  '<p style="font-size:13px;margin:4px 0 10px">Seluruh materi papan tulis tersedia dalam 5 bagian yang runtut: Pengantar JST, Hebb, Perceptron, Backpropagation, dan Rangkuman + tips &mdash; lengkap dengan rumus, alasan tiap angka, dan contoh yang dikerjakan tuntas.</p>'+
+  '<button class="btn" style="background:var(--blue)" onclick="materiView(0)">Buka materi &rarr;</button></div>';
   h+='<div class="modulecards">';
   h+=mc("hebb","var(--orange)","1. Model Hebb","Latih bobot pengenal huruf 3&times;3 (&Delta;w = x&middot;t), lalu uji. Cocok untuk memantapkan w lama + &Delta;.","tag-h");
   h+=mc("ptron","var(--green)","2. Perceptron","Jalani epoch demi epoch: hitung Y, aktivasi, error &epsilon;, dan update bobot hanya saat salah.","tag-p");
@@ -763,6 +778,276 @@ function buildBP(acak){
         "bhO baru = "+F(c.bo)+" + ("+F(r.dbo,4)+") = <b>"+F(r.bon,4)+"</b>.",null))}],
     note:"Selesai! Semua 9 parameter bergeser searah tanda &delta;-nya. Iterasi berikutnya (data ke-2 dst.) mengulang proses yang sama dengan bobot baru ini."});
   return {steps:steps,soal:soal};
+}
+
+/* ================= MATERI (baca ulang) ================= */
+function hebbTabelHTML(p,t,wl){
+  let h='<table class="rk"><tr><th>i</th><th>w lama</th><th>xi</th><th>&Delta;wi = xi.t</th><th>w baru = lama + &Delta;</th></tr>';
+  for(let i=0;i<9;i++){const d=p[i]*t;
+    h+='<tr><td>'+(i+1)+'</td><td>'+wl[i]+'</td><td>'+p[i]+'</td><td>'+p[i]+'x('+t+') = '+d+
+       '</td><td><b>'+wl[i]+'+('+d+') = '+(wl[i]+d)+'</b></td></tr>';}
+  return h+'</table>';
+}
+function matIntro(){
+  return '<h3>Dari Kecerdasan Buatan ke JST</h3>'+
+  '<p><b>Kecerdasan buatan (AI)</b> = ilmu membuat mesin meniru cara manusia mengamati, berpikir, dan memutuskan. <b>Jaringan Saraf Tiruan (JST)</b> adalah salah satu metodenya: meniru kerja jaringan neuron otak. Analogi papan tulis &mdash; mengenali teman:</p>'+
+  '<p class="mono" style="font-weight:700;color:var(--navy)">objek input (wajah) &rarr; media input (mata/kamera/dataset) &rarr; mesin (jaringan neuron) &rarr; keputusan ("teman / bukan")</p>'+
+  '<p>"Informasi yang sudah dilatih" = pengalaman lama. Pada JST, pengalaman itu disimpan sebagai <b>nilai-nilai bobot</b>.</p>'+
+  '<h3>Enam Komponen Inti</h3>'+
+  '<table class="rk"><tr><th>Komponen</th><th>Simbol</th><th>Tugasnya</th></tr>'+
+  '<tr><td>Input layer</td><td>x</td><td>Pintu masuk data; jumlah neuron = jumlah fitur</td></tr>'+
+  '<tr><td>Bobot</td><td>w</td><td>Kekuatan tiap sambungan. INILAH yang diubah saat belajar (= memori JST)</td></tr>'+
+  '<tr><td>Bias</td><td>b</td><td>Penggeser ambang keputusan; tanpa b garis keputusan terpaksa lewat titik nol</td></tr>'+
+  '<tr><td>Target</td><td>t / T</td><td>Kunci jawaban data latih, pembanding output</td></tr>'+
+  '<tr><td>Learning rate</td><td>&alpha;</td><td>Besar langkah koreksi (0..1)</td></tr>'+
+  '<tr><td>Aktivasi</td><td>f(y)</td><td>Pengubah jumlah terbobot menjadi keputusan (bipolar / step / sigmoid)</td></tr></table>'+
+  '<h3>Arsitektur Berlapis</h3>'+
+  '<ul><li><b>Tanpa hidden layer</b> (input langsung ke output) = bentuk <b>Hebb</b> dan <b>Perceptron</b> &rarr; hanya mampu pola sederhana / terpisah garis lurus.</li>'+
+  '<li><b>Dengan hidden layer</b> = bentuk <b>Backpropagation</b> &rarr; mampu pola rumit (non-linear).</li>'+
+  '<li>Setiap garis sambungan punya satu bobot; setiap neuron hidden/output punya bias.</li></ul>'+
+  '<h3>Tahap Pelatihan vs Tahap Uji</h3>'+
+  '<p><b>Pelatihan:</b> data + target &rarr; hitung output &rarr; bandingkan dengan t &rarr; perbaiki bobot &rarr; ulangi. Hasil akhirnya BUKAN hafalan data, melainkan <b>sekumpulan bobot</b> ("bobot set").</p>'+
+  '<p><b>Uji:</b> data BARU &rarr; hitung dengan bobot hasil latihan &rarr; prediksi + ukur akurasi.</p>'+
+  '<div class="box-why"><b>Kenapa dipisah?</b> Nilai bagus di data latih belum tentu bagus di data baru. Tahap uji memakai data yang tidak pernah dilihat model untuk mengukur kemampuan sesungguhnya.</div>'+
+  '<h3>Supervised vs Unsupervised</h3>'+
+  '<table class="rk"><tr><th></th><th>Supervised (terbimbing)</th><th>Unsupervised</th></tr>'+
+  '<tr><td>Label t</td><td>ADA (belajar dgn kunci jawaban)</td><td>tidak ada</td></tr>'+
+  '<tr><td>Tugas</td><td>klasifikasi/identifikasi, regresi/prediksi</td><td>klasterisasi/pengelompokan</td></tr>'+
+  '<tr><td>Contoh</td><td>teman/bukan, huruf X/L, harga rumah</td><td>kelompok pelanggan</td></tr></table>'+
+  '<p>Ketiga model materi ini (Hebb, Perceptron, Backprop) = <b>supervised</b>.</p>'+
+  '<h3>Pola Umum Semua Model</h3>'+
+  '<ol><li>Inisialisasi bobot (dan bias)</li><li>Hitung output dari input &amp; bobot</li>'+
+  '<li>Bandingkan output dengan target</li><li>Perbaiki bobot: <span class="formula">W baru = W lama + &Delta;W</span></li>'+
+  '<li>Ulangi sesuai aturan model</li></ol>'+
+  '<table class="rk"><tr><th>Model</th><th>Rumus &Delta;w</th><th>Bahan</th><th>Data dilewati</th></tr>'+
+  '<tr><td>Hebb</td><td class="mono">xi . t</td><td>input &amp; target saja</td><td>SATU kali</td></tr>'+
+  '<tr><td>Perceptron</td><td class="mono">&alpha; . &epsilon; . xi</td><td>error &epsilon; = t-y, &alpha;</td><td>berulang s.d. benar semua</td></tr>'+
+  '<tr><td>Backprop</td><td class="mono">&alpha; . &delta; . input</td><td>sinyal &delta; tiap neuron</td><td>berulang s.d. error kecil</td></tr></table>'+
+  '<div class="box-why"><b>Benang merah:</b> semua model belajar dengan menggeser bobot sedikit demi sedikit ke arah yang membuat output makin dekat ke target. Yang membedakan hanyalah CARA menghitung &Delta;W.</div>'+
+  '<h3>Kamus Simbol</h3>'+
+  '<table class="rk"><tr><th>Simbol</th><th>Arti</th></tr>'+
+  '<tr><td class="mono">Y lalu y</td><td>Y = jumlah terbobot; y = hasil akhir setelah aktivasi</td></tr>'+
+  '<tr><td class="mono">&epsilon;</td><td>error = t - y (perceptron)</td></tr>'+
+  '<tr><td class="mono">&delta;</td><td>sinyal error per neuron (backprop)</td></tr>'+
+  '<tr><td class="mono">&Sigma;</td><td>jumlahkan semua suku: &Sigma; xi.wi = x1.w1 + x2.w2 + ...</td></tr>'+
+  '<tr><td class="mono">e</td><td>bilangan Euler 2,71828... (dipakai sigmoid)</td></tr>'+
+  '<tr><td class="mono">epoch / iterasi</td><td>1 putaran SELURUH data / pemrosesan SATU baris data</td></tr></table>';
+}
+function matHebb(){
+  return '<h3>Apa itu Model Hebb?</h3>'+
+  '<ul><li>Model algoritma JST yang <b>paling sederhana</b> (Donald Hebb, 1949) &mdash; titik awal pembelajaran mesin.</li>'+
+  '<li>Punya input X dan target t (supervised); bobot SEBANYAK input (9 piksel &rarr; 9 bobot).</li>'+
+  '<li><b>Tanpa error, tanpa learning rate</b>: bobot langsung digeser hasil kali input dan target.</li>'+
+  '<li>Setiap pola latih cukup dilewati SATU kali. Prinsip: "neurons that fire together, wire together".</li></ul>'+
+  '<h3>Alur &amp; Rumus (6 langkah)</h3>'+
+  '<ol><li>Siapkan pola input &amp; target dalam bentuk <b>bipolar</b>: hidup = 1, mati = -1; kelas A = +1, kelas B = -1.</li>'+
+  '<li>Inisialisasi semua bobot = 0.</li>'+
+  '<li>Hitung geseran tiap bobot: <span class="formula">&Delta;wi = xi . t</span></li>'+
+  '<li>Perbarui: <span class="formula">wi baru = wi lama + &Delta;wi</span> (ulangi 3-4 untuk pola berikutnya, JANGAN reset bobot)</li>'+
+  '<li>Pengujian: <span class="formula">y = &Sigma; xi . wi</span></li>'+
+  '<li>Aktivasi bipolar: <span class="formula">f(y) &ge; 0 &rarr; +1 &nbsp;|&nbsp; f(y) &lt; 0 &rarr; -1</span></li></ol>'+
+  '<h3>Kenapa &Delta;w = x.t bisa disebut "belajar"?</h3>'+
+  '<table class="rk"><tr><th>xi</th><th>t</th><th>&Delta;wi</th><th>Efek</th></tr>'+
+  '<tr><td>1</td><td>1</td><td>+1</td><td>menguat: piksel ini ciri kelas +1</td></tr>'+
+  '<tr><td>-1</td><td>1</td><td>-1</td><td>melemah: piksel mati saat kelas +1</td></tr>'+
+  '<tr><td>1</td><td>-1</td><td>-1</td><td>melemah: piksel ini justru ciri kelas -1</td></tr>'+
+  '<tr><td>-1</td><td>-1</td><td>+1</td><td>menguat: sepakat "sama-sama negatif"</td></tr></table>'+
+  '<div class="box-why"><b>Kenapa bipolar (1/-1), bukan biner (1/0)?</b> Kalau piksel mati ditulis 0, maka &Delta;w = 0.t = 0 &rarr; bobot tidak pernah berubah &rarr; piksel mati tidak memberi informasi. Dengan -1, piksel mati tetap "bersuara".</div>'+
+  '<h3>Contoh Kasus: Huruf X vs L (grid 3x3)</h3>'+
+  '<div class="kv"><div><b>X (t = +1)</b>'+gridHTML(PATTERNS.X)+'</div>'+
+  '<div><b>L (t = -1)</b>'+gridHTML(PATTERNS.L)+'</div>'+
+  '<div><b>Nomor piksel</b>'+gridHTML([1,1,1,1,1,1,1,1,1],true)+'</div></div>'+
+  '<p>Grid dibaca baris demi baris menjadi 9 input:</p>'+
+  '<div class="box-ex">X : [ 1, -1,  1, -1,  1, -1,  1, -1,  1 ]<br>L : [ 1, -1, -1,  1, -1, -1,  1,  1,  1 ]</div>'+
+  '<h3>Pelatihan Pola 1: X (t = +1)</h3>'+
+  '<p>Karena bobot awal 0 dan t = +1: w baru = 0 + (xi &times; 1) = xi &rarr; bobot menjadi <b>fotokopi persis pola X</b>. Dua kemudahan ini (mulai dari 0 + dikali 1) hanya kebetulan milik pola pertama berlabel +1.</p>'+
+  hebbTabelHTML(PATTERNS.X,1,[0,0,0,0,0,0,0,0,0])+
+  '<h3>Pelatihan Pola 2: L (t = -1) &mdash; lanjut dari bobot X!</h3>'+
+  '<p>Bobot TIDAK direset. Karena t = -1, pola L "dikurangkan" dari bobot: pengetahuan X dan L bercampur.</p>'+
+  hebbTabelHTML(PATTERNS.L,-1,PATTERNS.X)+
+  '<div class="box-ex"><b>Bedah pelan-pelan baris i=1:</b><br>'+
+  'BAHAN: w1 lama = 1 (dari tabel X) | x1 = 1 (piksel kiri-atas L hidup) | t = -1 (label L)<br>'+
+  'LANGKAH 1 (kalikan): &Delta;w1 = x1.t = 1 x (-1) = -1  &larr; ini baru GESERAN<br>'+
+  'LANGKAH 2 (jumlahkan): w1 baru = w1 lama + &Delta;w1 = 1 + (-1) = <b>0</b></div>'+
+  '<h3>Membaca Bobot Akhir W = [0, 0, 2, -2, 2, 0, 0, -2, 0]</h3>'+
+  '<ul><li><b>0</b> (w1,w2,w6,w7,w9): piksel yang keadaannya SAMA di X dan L &rarr; sumbangan +1 dan -1 saling menghapus &rarr; tidak membantu membedakan.</li>'+
+  '<li><b>+2</b> (w3,w5): hidup HANYA di X &rarr; bukti kuat "ini X". Dua sumbangan searah menumpuk (1+1).</li>'+
+  '<li><b>-2</b> (w4,w8): hidup HANYA di L &rarr; bukti kuat "ini L".</li>'+
+  '<li>Nilai &plusmn;1 tidak mungkin muncul di akhir: tiap bobot menerima TEPAT dua sumbangan &plusmn;1 &rarr; hasilnya -2, 0, atau +2.</li></ul>'+
+  '<h3>Pengujian</h3>'+
+  '<div class="box-ex"><b>Uji X:</b> y = 1(0)+(-1)(0)+1(2)+(-1)(-2)+1(2)+(-1)(0)+1(0)+(-1)(-2)+1(0)<br>'+
+  '&nbsp;&nbsp;= 0+0+2+2+2+0+0+2+0 = <b>8</b> &rarr; f(8) &ge; 0 &rarr; y = +1 = target X &#10003;<br><br>'+
+  '<b>Uji L:</b> y = 1(0)+(-1)(0)+(-1)(2)+1(-2)+(-1)(2)+(-1)(0)+1(0)+1(-2)+1(0)<br>'+
+  '&nbsp;&nbsp;= 0+0-2-2-2+0+0-2+0 = <b>-8</b> &rarr; f(-8) &lt; 0 &rarr; y = -1 = target L &#10003;</div>'+
+  '<div class="box-ok">Kedua pola dikenali benar hanya dengan SEKALI lewat tiap pola. |y| = 8 yang jauh dari ambang 0 = keputusan sangat yakin.</div>'+
+  '<div class="box-why"><b>Kelemahan Hebb:</b> tidak pernah mengecek hasilnya benar/salah (tidak ada error), gagal untuk pola yang mirip. Solusinya: Perceptron &mdash; belajar DARI kesalahan.</div>';
+}
+function matPtron(){
+  return '<h3>Apa itu Perceptron?</h3>'+
+  '<p>JST satu lapis (Rosenblatt, 1958). Bedanya dari Hebb: jaringan <b>mengecek dulu jawabannya</b> sebelum memperbaiki bobot. Tiga "barang baru": <b>bias b</b> (menggeser ambang), <b>learning rate &alpha;</b> (besar langkah), <b>error &epsilon;</b> (arah langkah). Update HANYA saat salah (error-driven).</p>'+
+  '<h3>Tujuh Langkah Algoritma</h3>'+
+  '<ol><li>Inisialisasi w, b, &alpha; (papan: w1=w2=0, b=0, &alpha;=1)</li>'+
+  '<li>Jumlah terbobot: <span class="formula">Y = &Sigma;(xi.wi) + b</span></li>'+
+  '<li>Aktivasi step: <span class="formula">Y &gt; 0 &rarr; y=1 | Y &le; 0 &rarr; y=0</span></li>'+
+  '<li>Error: <span class="formula">&epsilon; = t - y</span> ; jika &epsilon; &ne; 0 lakukan perbaikan</li>'+
+  '<li>Geseran: <span class="formula">&Delta;wi = &alpha;.&epsilon;.xi &nbsp; &Delta;b = &alpha;.&epsilon;</span></li>'+
+  '<li>Perbarui: <span class="formula">wi baru = wi + &Delta;wi ; b baru = b + &Delta;b</span></li>'+
+  '<li>Ulangi seluruh data (epoch) sampai satu epoch penuh TANPA error</li></ol>'+
+  '<h3>&epsilon; = t - y: Kompas Arah Koreksi</h3>'+
+  '<table class="rk"><tr><th>t</th><th>y</th><th>&epsilon;</th><th>Arti &amp; aksi</th></tr>'+
+  '<tr><td>1</td><td>1</td><td>0</td><td>benar &rarr; JANGAN sentuh bobot</td></tr>'+
+  '<tr><td>0</td><td>0</td><td>0</td><td>benar &rarr; tidak ada perubahan</td></tr>'+
+  '<tr><td>1</td><td>0</td><td>+1</td><td>output kurang tinggi &rarr; bobot DINAIKKAN</td></tr>'+
+  '<tr><td>0</td><td>1</td><td>-1</td><td>output kelewat tinggi &rarr; bobot DITURUNKAN</td></tr></table>'+
+  '<div class="box-why"><b>Kenapa &Delta;wi dikali xi?</b> Input besar berkontribusi besar pada kesalahan &rarr; koreksinya juga besar. <b>Kenapa &Delta;b tidak?</b> Bias = bobot untuk input istimewa yang selalu 1, jadi &Delta;b = &alpha;.&epsilon;.1. <b>Epoch vs iterasi:</b> 1 iterasi = 1 baris data; 1 epoch = seluruh data (di sini 5 iterasi).</div>'+
+  '<h3>Contoh Kasus (papan): 5 data, 2 fitur</h3>'+
+  '<table class="rk"><tr><th>Data</th><th>x1</th><th>x2</th><th>T</th></tr>'+
+  '<tr><td>1</td><td>1.2</td><td>0.3</td><td>1</td></tr><tr><td>2</td><td>0.8</td><td>0.6</td><td>1</td></tr>'+
+  '<tr><td>3</td><td>1.1</td><td>1</td><td>1</td></tr><tr><td>4</td><td>0.4</td><td>1</td><td>0</td></tr>'+
+  '<tr><td>5</td><td>0.5</td><td>1.2</td><td>0</td></tr></table>'+
+  '<h3>Iterasi 1 Dibedah Penuh</h3>'+
+  '<div class="box-ex">Data 1: (1.2, 0.3, T=1) | kondisi awal w1=0, w2=0, b=0<br>'+
+  'Y = (1.2x0)+(0.3x0)+0 = 0 &rarr; tidak &gt; 0 &rarr; y = 0<br>'+
+  '&epsilon; = T - y = 1 - 0 = +1 &ne; 0 &rarr; WAJIB update:<br>'+
+  '&Delta;w1 = 1x1x1.2 = 1.2 &rarr; w1 = 0+1.2 = <b>1.2</b><br>'+
+  '&Delta;w2 = 1x1x0.3 = 0.3 &rarr; w2 = 0+0.3 = <b>0.3</b><br>'+
+  '&Delta;b&nbsp; = 1x1 = 1 &rarr; b = 0+1 = <b>1</b></div>'+
+  '<h3>Rekap Epoch 1</h3>'+
+  '<table class="rk"><tr><th>It</th><th>Data</th><th>T</th><th>Y</th><th>y</th><th>&epsilon;</th><th>w1</th><th>w2</th><th>b</th></tr>'+
+  '<tr><td>1</td><td>(1.2, 0.3)</td><td>1</td><td>0</td><td>0</td><td><b>+1</b></td><td>1.2</td><td>0.3</td><td>1</td></tr>'+
+  '<tr><td>2</td><td>(0.8, 0.6)</td><td>1</td><td>2.14</td><td>1</td><td>0</td><td>1.2</td><td>0.3</td><td>1</td></tr>'+
+  '<tr><td>3</td><td>(1.1, 1)</td><td>1</td><td>2.62</td><td>1</td><td>0</td><td>1.2</td><td>0.3</td><td>1</td></tr>'+
+  '<tr><td>4</td><td>(0.4, 1)</td><td>0</td><td>1.78</td><td>1</td><td><b>-1</b></td><td>0.8</td><td>-0.7</td><td>0</td></tr>'+
+  '<tr><td>5</td><td>(0.5, 1.2)</td><td>0</td><td>-0.44</td><td>0</td><td>0</td><td>0.8</td><td>-0.7</td><td>0</td></tr></table>'+
+  '<p>Dua kesalahan (iterasi 1 &amp; 4) &rarr; syarat berhenti belum terpenuhi &rarr; lanjut epoch 2. Bobot TIDAK direset: epoch 2 berangkat dari w1=0.8, w2=-0.7, b=0.</p>'+
+  '<h3>Epoch 2: Verifikasi</h3>'+
+  '<table class="rk"><tr><th>It</th><th>Perhitungan Y</th><th>Y</th><th>y</th><th>T</th><th>Status</th></tr>'+
+  '<tr><td>1</td><td class="mono">0.96-0.21</td><td>0.75</td><td>1</td><td>1</td><td>BENAR</td></tr>'+
+  '<tr><td>2</td><td class="mono">0.64-0.42</td><td>0.22</td><td>1</td><td>1</td><td>BENAR</td></tr>'+
+  '<tr><td>3</td><td class="mono">0.88-0.70</td><td>0.18</td><td>1</td><td>1</td><td>BENAR</td></tr>'+
+  '<tr><td>4</td><td class="mono">0.32-0.70</td><td>-0.38</td><td>0</td><td>0</td><td>BENAR</td></tr>'+
+  '<tr><td>5</td><td class="mono">0.40-0.84</td><td>-0.44</td><td>0</td><td>0</td><td>BENAR</td></tr></table>'+
+  '<div class="box-ok">5/5 benar (akurasi 100%) tanpa satu pun update &rarr; pelatihan BERHENTI. Model akhir: <b class="mono">y = f( 0.8x1 - 0.7x2 + 0 )</b></div>'+
+  '<h3>Makna Geometris</h3>'+
+  '<ul><li>Garis keputusan = tempat Y tepat 0: 0.8x1 = 0.7x2 atau x2 = (8/7)x1.</li>'+
+  '<li>w1 = +0.8: makin besar x1 makin condong kelas 1; w2 = -0.7: makin besar x2 makin condong kelas 0; b = 0: garis lewat titik (0,0).</li>'+
+  '<li>Konvergen cepat (2 epoch) karena data terpisah garis lurus (linearly separable).</li></ul>'+
+  '<div class="box-why"><b>Batas kemampuan:</b> kalau dua kelas TIDAK bisa dipisah satu garis lurus (contoh klasik: XOR), perceptron tidak akan pernah berhenti salah &rarr; perlu jaringan berlapis: Backpropagation.</div>';
+}
+function matBP(){
+  return '<h3>Apa itu Backpropagation?</h3>'+
+  '<p>Algoritma melatih JST <b>multi-layer</b> (ada hidden layer). Namanya dari cara kerjanya: kesalahan di output <b>dirambatkan balik (mundur)</b> untuk memperbaiki semua bobot. Dua arah aliran: <b>MAJU</b> = nilai input diakumulasi lapis demi lapis sampai jadi output; <b>MUNDUR</b> = sinyal kesalahan &delta; mengalir dari output kembali ke hidden.</p>'+
+  '<table class="rk"><tr><th>Aspek</th><th>Perceptron</th><th>Backprop</th></tr>'+
+  '<tr><td>Arsitektur</td><td>1 lapis</td><td>berlapis (hidden)</td></tr>'+
+  '<tr><td>Aktivasi</td><td>step (1/0)</td><td>sigmoid (0..1, halus)</td></tr>'+
+  '<tr><td>Ukuran salah</td><td>&epsilon; = t-y</td><td>&delta; per neuron</td></tr>'+
+  '<tr><td>Bobot awal</td><td>0</td><td>acak kecil (-0.5..0.5)</td></tr>'+
+  '<tr><td>Berhenti</td><td>error = 0</td><td>error &le; toleransi / epoch maks</td></tr></table>'+
+  '<h3>Arsitektur 2-2-1 &amp; Penamaan Bobot</h3>'+
+  '<p>2 input (x1, x2) &rarr; 2 neuron hidden (h1, h2) &rarr; 1 output (y). Cara baca nama: <b class="mono">w1h2</b> = bobot dari x1 menuju h2; <b class="mono">wh1O</b> = dari h1 menuju output; <b class="mono">bh1/bh2/bhO</b> = bias tiap neuron. Total <b>9 parameter</b> yang harus dilatih.</p>'+
+  '<div class="box-why"><b>Kenapa bobot awal diacak (-0.5..0.5), bukan 0?</b> Kalau semua 0, kedua neuron hidden menghasilkan nilai sama dan belajar hal yang sama &mdash; jaringan "kembar siam". Acak kecil membuat tiap neuron belajar ciri berbeda.</div>'+
+  '<h3>Fungsi Sigmoid</h3>'+
+  '<p><span class="formula">f(x) = 1 / (1 + e^(-x))</span> <span class="formula">turunan: f&prime; = f.(1-f)</span></p>'+
+  '<ul><li>Bentuk S: memetakan nilai apa pun ke 0..1 &rarr; bisa dibaca sebagai keyakinan.</li>'+
+  '<li>HALUS &amp; bisa diturunkan (step patah di 0, tak punya turunan) &mdash; backprop butuh turunan untuk tahu kepekaan output terhadap bobot.</li>'+
+  '<li>Faktor <b class="mono">Oy(1-Oy)</b> dan <b class="mono">Ohi(1-Ohi)</b> di rumus &delta; berasal dari turunan ini. Turunan maksimum saat f = 0.5 (paling mudah belajar saat ragu).</li></ul>'+
+  '<h3>Rumus Lengkap (3 fase)</h3>'+
+  '<p><b>FASE MAJU:</b></p>'+
+  '<p><span class="formula">Hi = &Sigma;(xj.wjhi) + bhi</span> <span class="formula">Ohi = 1/(1+e^(-Hi))</span> <span class="formula">y = &Sigma;(Ohi.whiO) + bhO</span> <span class="formula">Oy = 1/(1+e^(-y))</span></p>'+
+  '<p>Perhatikan: pada rumus ke-3, peran input diambil alih Oh1 &amp; Oh2 &mdash; output lapisan sebelumnya = masukan lapisan berikutnya.</p>'+
+  '<p><b>FASE MUNDUR:</b></p>'+
+  '<p><span class="formula">&delta;O = (T-Oy) . Oy . (1-Oy)</span> <span class="formula">&delta;hi = (&delta;O.whiO) . Ohi . (1-Ohi)</span></p>'+
+  '<ul><li>(T-Oy) = error mentah (persis &epsilon; perceptron); Oy(1-Oy) = turunan sigmoid.</li>'+
+  '<li>Neuron hidden tidak punya target sendiri &mdash; kesalahannya "warisan" dari output, dikirim lewat bobot whiO (pakai bobot LAMA).</li></ul>'+
+  '<p><b>FASE UPDATE:</b></p>'+
+  '<p><span class="formula">&Delta;w = &alpha; . &delta; . (input koneksi)</span> <span class="formula">&Delta;b = &alpha; . &delta;</span> <span class="formula">W baru = W lama + &Delta;W</span></p>'+
+  '<div class="box-why"><b>Aturan emas (jebakan paling sering!):</b> tiap koneksi dikoreksi memakai &delta; milik neuron TUJUAN dan nilai milik neuron ASAL. Bobot menuju output memakai input <b>Oh1/Oh2, BUKAN x1/x2</b>. Bias selalu tanpa faktor input.</div>'+
+  '<h3>Contoh Kasus (papan): satu iterasi penuh</h3>'+
+  '<p>Data (1.2, 0.3, T=1), &alpha; = 0.5, bobot awal:</p>'+
+  '<table class="rk"><tr><th>w1h1</th><th>w2h1</th><th>bh1</th><th>w1h2</th><th>w2h2</th><th>bh2</th><th>wh1O</th><th>wh2O</th><th>bhO</th></tr>'+
+  '<tr><td>0.2</td><td>-0.3</td><td>0.1</td><td>0.4</td><td>0.1</td><td>-0.2</td><td>-0.4</td><td>0.2</td><td>0.3</td></tr></table>'+
+  '<div class="box-ex"><b>MAJU:</b><br>'+
+  'h1 = (1.2x0.2)+(0.3x(-0.3))+0.1 = 0.24-0.09+0.1 = <b>0.25</b><br>'+
+  'Oh1 = 1/(1+e^(-0.25)) = 1/1.7788 = <b>0.5622</b><br>'+
+  'h2 = (1.2x0.4)+(0.3x0.1)+(-0.2) = 0.48+0.03-0.2 = <b>0.31</b><br>'+
+  'Oh2 = 1/(1+e^(-0.31)) = 1/1.7334 = <b>0.5769</b><br>'+
+  'y = (0.5622x(-0.4))+(0.5769x0.2)+0.3 = -0.2249+0.1154+0.3 = <b>0.1905</b><br>'+
+  'Oy = 1/(1+e^(-0.1905)) = 1/1.8265 = <b>0.5475</b>  &larr; prediksi (target T = 1)</div>'+
+  '<div class="box-why"><b>Catatan ketelitian:</b> di papan tertulis y = 0.1505 &mdash; hasil benar 0.1905. Angka papan selanjutnya (Oy = 0.5475 dst.) justru konsisten dengan 0.1905, jadi itu murni selip tulis.</div>'+
+  '<div class="box-ex"><b>MUNDUR:</b><br>'+
+  '&delta;O = (1-0.5475) x 0.5475 x (1-0.5475) = 0.4525 x 0.2477 = <b>0.1121</b><br>'+
+  '&delta;h1 = (0.1121x(-0.4)) x 0.5622 x 0.4378 = -0.0448 x 0.2461 = <b>-0.0110</b><br>'+
+  '&delta;h2 = (0.1121x0.2) x 0.5769 x 0.4231 = 0.0224 x 0.2441 = <b>0.0055</b></div>'+
+  '<h3>Update 9 Parameter (&alpha; = 0.5)</h3>'+
+  '<table class="rk"><tr><th>Param</th><th>&Delta; = &alpha;.&delta;.input</th><th>&Delta;</th><th>Lama</th><th>Baru</th></tr>'+
+  '<tr><td>w1h1</td><td class="mono">0.5x(-0.0110)x1.2</td><td>-0.0066</td><td>0.2</td><td><b>0.1934</b></td></tr>'+
+  '<tr><td>w2h1</td><td class="mono">0.5x(-0.0110)x0.3</td><td>-0.00165</td><td>-0.3</td><td><b>-0.30165</b></td></tr>'+
+  '<tr><td>bh1</td><td class="mono">0.5x(-0.0110)</td><td>-0.0055</td><td>0.1</td><td><b>0.0945</b></td></tr>'+
+  '<tr><td>w1h2</td><td class="mono">0.5x0.0055x1.2</td><td>0.0033</td><td>0.4</td><td><b>0.4033</b></td></tr>'+
+  '<tr><td>w2h2</td><td class="mono">0.5x0.0055x0.3</td><td>0.000825</td><td>0.1</td><td><b>0.100825</b></td></tr>'+
+  '<tr><td>bh2</td><td class="mono">0.5x0.0055</td><td>0.00275</td><td>-0.2</td><td><b>-0.19725</b></td></tr>'+
+  '<tr><td>wh1O</td><td class="mono">0.5x0.1121x0.5622 (Oh1!)</td><td>0.0315</td><td>-0.4</td><td><b>-0.3685</b></td></tr>'+
+  '<tr><td>wh2O</td><td class="mono">0.5x0.1121x0.5769 (Oh2!)</td><td>0.0323</td><td>0.2</td><td><b>0.2323</b></td></tr>'+
+  '<tr><td>bhO</td><td class="mono">0.5x0.1121</td><td>0.056</td><td>0.3</td><td><b>0.356</b></td></tr></table>'+
+  '<p>Semua parameter bergeser searah tanda &delta;-nya; perubahan kecil (dikendalikan &alpha; dan &delta;). Iterasi berikutnya mengulang proses yang sama untuk data ke-2 dst.</p>'+
+  '<h3>Kapan Berhenti?</h3>'+
+  '<ul><li>Dua rem: <b>epoch maksimum</b> (papan: 100) dan <b>toleransi error</b>.</li>'+
+  '<li>Error total tiap akhir epoch: <span class="formula">E = &Sigma; (T - Oy)&sup2;</span> &mdash; dikuadratkan agar selisih negatif tidak menghapus yang positif.</li>'+
+  '<li>Setelah &plusmn;100 epoch: output kelas-1 mendekati 1 (0.998, 0.997, ...) dan kelas-0 mendekati 0 &rarr; E sangat kecil &rarr; berhenti. Sigmoid tak pernah tepat 1/0 (asimtot), makanya pakai toleransi, bukan "error = 0".</li></ul>';
+}
+function matRangkum(){
+  return '<h3>Perbandingan Tiga Model</h3>'+
+  '<table class="rk"><tr><th>Aspek</th><th>Hebb</th><th>Perceptron</th><th>Backprop</th></tr>'+
+  '<tr><td>Arsitektur</td><td>1 lapis, tanpa bias</td><td>1 lapis + bias</td><td>multi-lapis + bias</td></tr>'+
+  '<tr><td>Aktivasi</td><td>bipolar (1/-1)</td><td>step (1/0)</td><td>sigmoid (0..1)</td></tr>'+
+  '<tr><td>Ukuran salah</td><td>tidak ada</td><td>&epsilon; = t-y</td><td>&delta;O, &delta;hi</td></tr>'+
+  '<tr><td>&Delta;w</td><td class="mono">xi.t</td><td class="mono">&alpha;.&epsilon;.xi</td><td class="mono">&alpha;.&delta;.input</td></tr>'+
+  '<tr><td>Update terjadi</td><td>selalu</td><td>hanya saat salah</td><td>tiap iterasi (halus)</td></tr>'+
+  '<tr><td>Bobot awal</td><td>0</td><td>0</td><td>acak -0.5..0.5</td></tr>'+
+  '<tr><td>Berhenti saat</td><td>semua pola 1x</td><td>1 epoch tanpa error</td><td>E &le; toleransi / epoch maks</td></tr>'+
+  '<tr><td>Kemampuan</td><td>pola kontras</td><td>batas linear</td><td>batas non-linear</td></tr></table>'+
+  '<p><b>Pola evolusinya:</b> tiap model menambal kelemahan pendahulunya &mdash; Hebb tanpa kontrol &rarr; Perceptron menambah error &amp; &alpha; &rarr; Backprop menambah lapisan &amp; menyebarkan error.</p>'+
+  '<h3>Rumus Saku</h3>'+
+  '<p><b>Hebb:</b> <span class="formula">&Delta;wi = xi.t</span> <span class="formula">y = &Sigma; xi.wi</span> <span class="formula">f(y)&ge;0 &rarr; +1, f(y)&lt;0 &rarr; -1</span></p>'+
+  '<p><b>Perceptron:</b> <span class="formula">Y = &Sigma;(xi.wi)+b</span> <span class="formula">&epsilon; = t-y</span> <span class="formula">&Delta;wi = &alpha;.&epsilon;.xi ; &Delta;b = &alpha;.&epsilon;</span></p>'+
+  '<p><b>Backprop maju:</b> <span class="formula">Hi = &Sigma;(xj.wjhi)+bhi</span> <span class="formula">Ohi = 1/(1+e^(-Hi))</span> <span class="formula">y = &Sigma;(Ohi.whiO)+bhO</span> <span class="formula">Oy = 1/(1+e^(-y))</span></p>'+
+  '<p><b>Backprop mundur &amp; update:</b> <span class="formula">&delta;O = (T-Oy).Oy.(1-Oy)</span> <span class="formula">&delta;hi = (&delta;O.whiO).Ohi.(1-Ohi)</span> <span class="formula">&Delta;w = &alpha;.&delta;.input</span></p>'+
+  '<p><b>Semua model:</b> <span class="formula">W baru = W lama + &Delta;W</span></p>'+
+  '<h3>Tips Mengerjakan Soal</h3>'+
+  '<ol><li><b>Tulis dulu semua yang diketahui</b> (dataset, bobot awal, bias, &alpha;, target, aktivasi) &mdash; separuh kesalahan berasal dari salah menyalin.</li>'+
+  '<li><b>Kerjakan berurutan:</b> Hebb: &Delta;w &rarr; w baru &rarr; uji. Perceptron: Y &rarr; y &rarr; &epsilon; &rarr; &Delta; &rarr; update. Backprop: maju semua &rarr; &delta;O &rarr; &delta;h &rarr; update.</li>'+
+  '<li><b>Perceptron:</b> cek &epsilon; dulu; kalau 0 langsung tulis "tidak ada perubahan".</li>'+
+  '<li><b>Backprop:</b> bobot ke output memakai input Oh, bukan x; rumus &delta; selalu pakai bobot LAMA.</li>'+
+  '<li><b>Simpan 4 angka di belakang koma</b> &mdash; pembulatan terlalu dini membuat jawaban melenceng.</li>'+
+  '<li><b>Cek kewajaran:</b> sigmoid harus 0..1; tanda &Delta; harus searah tanda &delta;/&epsilon;.</li></ol>'+
+  '<div class="box-ok"><b>Satu kalimat inti seluruh materi:</b> "Hitung output, bandingkan dengan target, lalu geser bobot sedikit ke arah yang benar &mdash; ulangi." Hebb menggeser tanpa melihat hasil, Perceptron menggeser saat salah, Backprop menggeser semua lapisan secara proporsional.</div>';
+}
+let materiIdx=0;
+const MATERI=[
+  {t:"Pengantar JST",c:"var(--teal)",f:matIntro},
+  {t:"Model Hebb",c:"var(--orange)",f:matHebb},
+  {t:"Perceptron",c:"var(--green)",f:matPtron},
+  {t:"Backpropagation",c:"var(--purple)",f:matBP},
+  {t:"Rangkuman & Tips",c:"var(--navy)",f:matRangkum}];
+function materiView(i){
+  if(typeof i==="number")materiIdx=Math.max(0,Math.min(MATERI.length-1,i));
+  const m=MATERI[materiIdx];
+  let h='<div class="card mt">';
+  h+='<div class="chipnav">';
+  MATERI.forEach(function(s,k){
+    h+='<button class="'+(k===materiIdx?"on":"")+'"'+
+       (k===materiIdx?' style="background:'+s.c+';border-color:'+s.c+'"':'')+
+       ' onclick="materiView('+k+')">'+(k+1)+'. '+s.t+'</button>';
+  });
+  h+='</div>';
+  h+='<h2 style="color:'+m.c+';margin-top:0">Bagian '+(materiIdx+1)+': '+m.t+'</h2>';
+  h+=m.f();
+  h+='<div class="stepbtns">';
+  if(materiIdx>0)h+='<button class="btn sec" onclick="materiView('+(materiIdx-1)+')">&larr; '+MATERI[materiIdx-1].t+'</button>';
+  if(materiIdx<MATERI.length-1)h+='<button class="btn" onclick="materiView('+(materiIdx+1)+')">Lanjut: '+MATERI[materiIdx+1].t+' &rarr;</button>';
+  else h+='<button class="btn" style="background:var(--green)" onclick="landing(\'hebb\')">Uji pemahamanmu: mulai latihan &rarr;</button>';
+  h+='</div></div>';
+  $("#app").innerHTML=h;setNav("nav-materi");window.scrollTo(0,0);
 }
 
 /* ================= self-test ================= */
